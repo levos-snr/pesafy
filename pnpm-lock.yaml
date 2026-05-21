@@ -23,6 +23,9 @@ importers:
       react:
         specifier: '>=18.0.0'
         version: 19.2.5
+      zod:
+        specifier: ^3.25.76
+        version: 3.25.76
     devDependencies:
       '@changesets/cli':
         specifier: ^2.29.8
@@ -49,7 +52,7 @@ importers:
         specifier: ^16.4.0
         version: 16.4.0
       oxlint:
-        specifier: latest
+        specifier: ^1.39.0
         version: 1.63.0
       prettier:
         specifier: ^3.5.3
@@ -2404,6 +2407,9 @@ packages:
     engines: {node: '>= 14.6'}
     hasBin: true
 
+  zod@3.25.76:
+    resolution: {integrity: sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ==}
+
   zwitch@2.0.4:
     resolution: {integrity: sha512-bXE4cR/kVZhKZX/RjPEflHaKVhUVl85noU3v6b8apfQEc1x4A+zBxjZ4lN8LqGd6WZ3dl98pY4o717VFmoPp+A==}
 
@@ -4646,5 +4652,7 @@ snapshots:
   wrappy@1.0.2: {}
 
   yaml@2.8.3: {}
+
+  zod@3.25.76: {}
 
   zwitch@2.0.4: {}

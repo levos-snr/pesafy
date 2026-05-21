@@ -38,7 +38,7 @@ export default defineConfig([
     target: 'esnext',
     platform: 'neutral',
     outputExtension: () => ({ js: '.js' }),
-    deps: { neverBundle: [...NODE_BUILTINS] },
+    deps: { neverBundle: [...NODE_BUILTINS, 'zod'] },
     publint: true,
   },
 

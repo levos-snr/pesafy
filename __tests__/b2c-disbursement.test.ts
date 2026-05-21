@@ -648,13 +648,15 @@ describe('initiateB2CDisbursement() — amount validation', () => {
 })
 
 describe('initiateB2CDisbursement() — required field validation', () => {
-  it('throws VALIDATION_ERROR when originatorConversationId is empty', async () => {
-    await expect(
-      initiateB2CDisbursement(SANDBOX_URL, ACCESS_TOKEN, SECURITY_CREDENTIAL, INITIATOR_NAME, {
-        ...BASE_REQUEST,
-        originatorConversationId: '',
-      }),
-    ).rejects.toMatchObject({ code: 'VALIDATION_ERROR' })
+  it('auto-generates originatorConversationId when empty', async () => {
+    mockHttpRequest.mockResolvedValue({ data: INITIATE_RESPONSE } as never)
+    await initiateB2CDisbursement(SANDBOX_URL, ACCESS_TOKEN, SECURITY_CREDENTIAL, INITIATOR_NAME, {
+      ...BASE_REQUEST,
+      originatorConversationId: '',
+    })
+    const body = mockHttpRequest.mock.calls[0]?.[1]?.body as Record<string, string>
+    expect(body.OriginatorConversationID).toBeTruthy()
+    expect(body.OriginatorConversationID).not.toBe('')
   })
 
   it('throws VALIDATION_ERROR when partyA is empty', async () => {

@@ -16,7 +16,8 @@ export interface B2CDisbursementRequest {
    * Unique request ID from the merchant.
    * Daraja field: OriginatorConversationID
    */
-  originatorConversationId: string
+  /** Auto-generated when omitted (via Mpesa client idempotency helper). */
+  originatorConversationId?: string
 
   /**
    * Transaction type.

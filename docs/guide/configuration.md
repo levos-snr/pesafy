@@ -39,6 +39,18 @@ const mpesa = new Mpesa({
   retries: 4, // retry count on transient 5xx / network errors (default: 4)
   retryDelay: 2000, // base delay in ms before first retry (default: 2000)
   timeout: 30000, // per-attempt timeout in ms (default: 30000)
+
+  // ── Idempotency (optional) ─────────────────────────────────────────────────
+  idempotency: {
+    enabled: true, // auto Idempotency-Key on POST (default: true)
+    ttlMs: 86_400_000, // dedup window (default: 24h)
+  },
+
+  // ── Webhooks (optional) ────────────────────────────────────────────────────
+  webhooks: {
+    secret: process.env.MPESA_WEBHOOK_SECRET, // HMAC when Safaricom ships it
+    requireHMAC: false,
+  },
 })
 ```
 

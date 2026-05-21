@@ -1,7 +1,6 @@
 # Core Module
 
-The core module provides foundational functionality used across all payment
-operations.
+Foundational functionality used across all Daraja payment operations.
 
 ## Modules
 
@@ -15,18 +14,22 @@ Security credential encryption using RSA with M-Pesa public certificates.
 
 ### Idempotency (`idempotency/`)
 
-Idempotency key generation and state management to prevent duplicate
-transactions.
+- `generateIdempotencyKey()` — UUID v4 keys for HTTP `Idempotency-Key` headers
+- `generateOriginatorConversationId()` — Daraja async API conversation IDs
+- `IdempotencyManager` — duplicate detection with pluggable `IdempotencyStore`
+- Wired automatically via `Mpesa` client and `httpRequest` for mutating POSTs
 
 ### Validation (`validation/`)
 
-Request validation and sanitization utilities.
+- `zodToPesafyError()` — map Zod failures to `PesafyError`
+- `parseWithSchema()` — parse/throw at API boundaries
 
 ## Usage
 
 ```typescript
 import { TokenManager } from './auth'
-import { encryptSecurityCredentials } from './encryption'
-import { generateIdempotencyKey } from './idempotency'
-import { validateRequest } from './validation'
+import { encryptSecurityCredential } from './encryption'
+import { generateIdempotencyKey, IdempotencyManager } from './idempotency'
+import { parseWithSchema } from './validation/zod-error'
+import { StkPushRequestSchema } from '../schemas/stk-push'
 ```

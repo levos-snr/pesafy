@@ -10,6 +10,8 @@
  *   Max per transaction: KES 250,000
  */
 
+import { parseWithSchema } from '../../core/validation/zod-error'
+import { StkPushRequestSchema, StkPushResponseSchema } from '../../schemas/stk-push'
 import { PesafyError } from '../../utils/errors'
 import { httpRequest } from '../../utils/http'
 import { STK_PUSH_LIMITS, type StkPushRequest, type StkPushResponse } from './types'
@@ -20,16 +22,18 @@ export async function processStkPush(
   accessToken: string,
   request: StkPushRequest,
 ): Promise<StkPushResponse> {
+  const validated = parseWithSchema(StkPushRequestSchema, request, 'STK Push request')
+
   // ── Amount validation (Daraja transaction limits) ──────────────────────────
 
-  const amount = Math.round(request.amount)
+  const amount = Math.round(validated.amount)
 
   if (!Number.isFinite(amount) || amount < STK_PUSH_LIMITS.MIN_AMOUNT) {
     throw new PesafyError({
       code: 'VALIDATION_ERROR',
       message:
         `Amount must be at least KES ${STK_PUSH_LIMITS.MIN_AMOUNT} ` +
-        `(got ${request.amount} which rounds to ${amount}).`,
+        `(got ${validated.amount} which rounds to ${amount}).`,
     })
   }
 
@@ -38,7 +42,7 @@ export async function processStkPush(
       code: 'VALIDATION_ERROR',
       message:
         `Amount must not exceed KES ${STK_PUSH_LIMITS.MAX_AMOUNT.toLocaleString()} per transaction ` +
-        `as per Safaricom Daraja limits (got ${request.amount} which rounds to ${amount}).`,
+        `as per Safaricom Daraja limits (got ${validated.amount} which rounds to ${amount}).`,
     })
   }
 
@@ -50,23 +54,23 @@ export async function processStkPush(
   // ── PartyB logic ────────────────────────────────────────────────────────────
   // CustomerPayBillOnline → PartyB = shortCode (Paybill number)
   // CustomerBuyGoodsOnline → PartyB = till number (passed as request.partyB)
-  const partyB = request.partyB ?? request.shortCode
+  const partyB = validated.partyB ?? validated.shortCode
 
   // ── Build Daraja request body ───────────────────────────────────────────────
   // All 11 fields documented by Safaricom Daraja are present.
   const body = {
-    BusinessShortCode: request.shortCode,
-    Password: getStkPushPassword(request.shortCode, request.passKey, timestamp),
+    BusinessShortCode: validated.shortCode,
+    Password: getStkPushPassword(validated.shortCode, validated.passKey, timestamp),
     Timestamp: timestamp,
-    TransactionType: request.transactionType ?? 'CustomerPayBillOnline',
+    TransactionType: validated.transactionType ?? 'CustomerPayBillOnline',
     Amount: amount,
-    PartyA: formatPhoneNumber(request.phoneNumber),
+    PartyA: formatPhoneNumber(validated.phoneNumber),
     PartyB: partyB,
-    PhoneNumber: formatPhoneNumber(request.phoneNumber),
-    CallBackURL: request.callbackUrl,
+    PhoneNumber: formatPhoneNumber(validated.phoneNumber),
+    CallBackURL: validated.callbackUrl,
     // Daraja docs: AccountReference max 12 chars, TransactionDesc max 13 chars
-    AccountReference: request.accountReference.slice(0, 12),
-    TransactionDesc: request.transactionDesc.slice(0, 13),
+    AccountReference: validated.accountReference.slice(0, 12),
+    TransactionDesc: validated.transactionDesc.slice(0, 13),
   }
 
   // ── HTTP request ────────────────────────────────────────────────────────────
@@ -86,5 +90,5 @@ export async function processStkPush(
     },
   )
 
-  return data
+  return parseWithSchema(StkPushResponseSchema, data, 'STK Push response') as StkPushResponse
 }

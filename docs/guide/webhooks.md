@@ -14,9 +14,34 @@ response, it retries the callback and may eventually blacklist your URL. :::
 
 ## IP Verification
 
-Daraja does **not** use HMAC webhook signatures like Stripe or GitHub. Instead,
-you verify that callbacks originate from Safaricom's officially documented IP
-range.
+Daraja does **not** currently document HMAC webhook signatures like Stripe or
+GitHub. Today you verify callbacks using Safaricom's officially documented IP
+range. pesafy also ships **opt-in HMAC verification** (`verifyWebhookHMAC`,
+`verifyWebhook`) for when Safaricom publishes signature support — keep
+`requireHMAC: false` until then.
+
+### HMAC verification (preview)
+
+When Safaricom documents webhook signing, pass the raw body, signature header,
+and secret:
+
+```ts
+import { verifyWebhook } from 'pesafy'
+
+const result = verifyWebhook({
+  requestIP: clientIp,
+  secret: process.env.MPESA_WEBHOOK_SECRET,
+  signature: req.headers['x-safaricom-signature'] as string,
+  rawBody: req.rawBody, // must be the unparsed request body
+  requireHMAC: false, // set true only after Safaricom documents HMAC
+})
+
+if (!result.valid) {
+  console.warn(result.errors)
+}
+```
+
+### IP verification
 
 ```ts
 import { verifyWebhookIP, SAFARICOM_IPS } from 'pesafy'

@@ -1,5 +1,7 @@
 // 📁 PATH: src/mpesa/types.ts
 
+import type { IdempotencyConfig } from '../core/idempotency'
+
 export type Environment = 'sandbox' | 'production'
 
 export const DARAJA_BASE_URLS: Record<Environment, string> = {
@@ -37,4 +39,19 @@ export interface MpesaConfig {
   retryDelay?: number
   /** Override default per-request timeout in ms (30000) */
   timeout?: number
+
+  // ── Idempotency ───────────────────────────────────────────────────────────
+  /** Automatic Idempotency-Key headers and duplicate detection */
+  idempotency?: IdempotencyConfig
+
+  // ── Webhooks ──────────────────────────────────────────────────────────────
+  webhooks?: {
+    allowedIPs?: readonly string[]
+    /** HMAC secret when Safaricom ships signature support */
+    secret?: string
+    /** Signature header name (placeholder until official docs) */
+    signatureHeader?: string
+    /** Fail closed if HMAC required but missing. Default false */
+    requireHMAC?: boolean
+  }
 }

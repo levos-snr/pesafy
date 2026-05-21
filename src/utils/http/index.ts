@@ -8,6 +8,7 @@
  */
 
 import { PesafyError } from '../errors'
+import { getHttpContext } from './context'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -82,8 +83,16 @@ export async function httpRequest<T = unknown>(
     ...options.headers,
   }
 
-  if (options.idempotencyKey) {
-    headers['Idempotency-Key'] = options.idempotencyKey
+  const ctx = getHttpContext()
+  const manager = ctx?.idempotency
+  let idempotencyKey = options.idempotencyKey
+
+  if (options.method === 'POST' && manager?.enabled) {
+    idempotencyKey = manager.reserve(idempotencyKey)
+    const headerName = manager.headerName
+    headers[headerName] = idempotencyKey
+  } else if (idempotencyKey) {
+    headers['Idempotency-Key'] = idempotencyKey
   }
 
   const init: RequestInit = {
@@ -127,6 +136,7 @@ export async function httpRequest<T = unknown>(
         })
       }
       if (attempt < maxRetries) continue
+      if (idempotencyKey && manager?.enabled) manager.release(idempotencyKey)
       throw lastError
     } finally {
       clearTimeout(tid)
@@ -152,6 +162,9 @@ export async function httpRequest<T = unknown>(
     })
 
     if (response.ok) {
+      if (idempotencyKey && manager?.enabled) {
+        manager.complete(idempotencyKey)
+      }
       return { data: data as T, status: response.status, headers: responseHeaders }
     }
 
@@ -179,8 +192,14 @@ export async function httpRequest<T = unknown>(
     })
 
     if (isTransient && attempt < maxRetries) continue
+    if (idempotencyKey && manager?.enabled) {
+      manager.release(idempotencyKey)
+    }
     throw lastError
   }
 
+  if (idempotencyKey && manager?.enabled) {
+    manager.release(idempotencyKey)
+  }
   throw lastError!
 }

@@ -27,7 +27,9 @@
 import { readFile } from 'node:fs/promises'
 import { TokenManager } from '../core/auth'
 import { encryptSecurityCredential } from '../core/encryption'
+import { generateOriginatorConversationId, IdempotencyManager } from '../core/idempotency'
 import { PesafyError } from '../utils/errors'
+import { runWithHttpContextAsync } from '../utils/http/context'
 import { err, ok, type Result } from '../types/branded'
 
 import {
@@ -109,6 +111,7 @@ export class Mpesa {
   private readonly config: MpesaConfig
   private readonly tokenManager: TokenManager
   private readonly baseUrl: string
+  readonly idempotencyManager: IdempotencyManager
 
   constructor(config: MpesaConfig) {
     if (!config.consumerKey || !config.consumerSecret) {
@@ -120,6 +123,12 @@ export class Mpesa {
     this.config = config
     this.baseUrl = DARAJA_BASE_URLS[config.environment]
     this.tokenManager = new TokenManager(config.consumerKey, config.consumerSecret, this.baseUrl)
+    this.idempotencyManager = new IdempotencyManager(config.idempotency)
+  }
+
+  /** Run Daraja API calls with idempotency HTTP context. */
+  private darajaCall<T>(fn: () => Promise<T>): Promise<T> {
+    return runWithHttpContextAsync({ idempotency: this.idempotencyManager }, fn)
   }
 
   // ── Internal helpers ────────────────────────────────────────────────────────
@@ -200,8 +209,10 @@ export class Mpesa {
       })
     }
 
-    const token = await this.getToken()
-    return processStkPush(this.baseUrl, token, { ...request, shortCode, passKey })
+    return this.darajaCall(async () => {
+      const token = await this.getToken()
+      return processStkPush(this.baseUrl, token, { ...request, shortCode, passKey })
+    })
   }
 
   async stkQuery(request: Omit<StkQueryRequest, 'shortCode' | 'passKey'>) {
@@ -215,59 +226,75 @@ export class Mpesa {
       })
     }
 
-    const token = await this.getToken()
-    return queryStkPush(this.baseUrl, token, { ...request, shortCode, passKey })
+    return this.darajaCall(async () => {
+      const token = await this.getToken()
+      return queryStkPush(this.baseUrl, token, { ...request, shortCode, passKey })
+    })
   }
 
   // ── Transaction Status ─────────────────────────────────────────────────────
 
   async transactionStatus(request: TransactionStatusRequest) {
-    const initiator = this.requireInitiator('Transaction Status')
-    const [token, cred] = await Promise.all([this.getToken(), this.buildSecurityCredential()])
-    return queryTransactionStatus(this.baseUrl, token, cred, initiator, request)
+    return this.darajaCall(async () => {
+      const initiator = this.requireInitiator('Transaction Status')
+      const [token, cred] = await Promise.all([this.getToken(), this.buildSecurityCredential()])
+      return queryTransactionStatus(this.baseUrl, token, cred, initiator, request)
+    })
   }
 
   // ── Account Balance ────────────────────────────────────────────────────────
 
   async accountBalance(request: AccountBalanceRequest): Promise<AccountBalanceResponse> {
-    const initiator = this.requireInitiator('Account Balance')
-    const [token, cred] = await Promise.all([this.getToken(), this.buildSecurityCredential()])
-    return queryAccountBalance(this.baseUrl, token, cred, initiator, request)
+    return this.darajaCall(async () => {
+      const initiator = this.requireInitiator('Account Balance')
+      const [token, cred] = await Promise.all([this.getToken(), this.buildSecurityCredential()])
+      return queryAccountBalance(this.baseUrl, token, cred, initiator, request)
+    })
   }
 
   // ── Reversal ───────────────────────────────────────────────────────────────
 
   async reverseTransaction(request: ReversalRequest): Promise<ReversalResponse> {
-    const initiator = this.requireInitiator('Reversal')
-    const [token, cred] = await Promise.all([this.getToken(), this.buildSecurityCredential()])
-    return requestReversal(this.baseUrl, token, cred, initiator, request)
+    return this.darajaCall(async () => {
+      const initiator = this.requireInitiator('Reversal')
+      const [token, cred] = await Promise.all([this.getToken(), this.buildSecurityCredential()])
+      return requestReversal(this.baseUrl, token, cred, initiator, request)
+    })
   }
 
   // ── Dynamic QR ─────────────────────────────────────────────────────────────
 
   async generateDynamicQR(request: DynamicQRRequest): Promise<DynamicQRResponse> {
-    const token = await this.getToken()
-    return _generateDynamicQR(this.baseUrl, token, request)
+    return this.darajaCall(async () => {
+      const token = await this.getToken()
+      return _generateDynamicQR(this.baseUrl, token, request)
+    })
   }
 
   // ── C2B ────────────────────────────────────────────────────────────────────
 
   async registerC2BUrls(request: C2BRegisterUrlRequest): Promise<C2BRegisterUrlResponse> {
-    const token = await this.getToken()
-    return _registerC2BUrls(this.baseUrl, token, request)
+    return this.darajaCall(async () => {
+      const token = await this.getToken()
+      return _registerC2BUrls(this.baseUrl, token, request)
+    })
   }
 
   async simulateC2B(request: C2BSimulateRequest): Promise<C2BSimulateResponse> {
-    const token = await this.getToken()
-    return _simulateC2B(this.baseUrl, token, request)
+    return this.darajaCall(async () => {
+      const token = await this.getToken()
+      return _simulateC2B(this.baseUrl, token, request)
+    })
   }
 
   // ── Tax Remittance ─────────────────────────────────────────────────────────
 
   async remitTax(request: TaxRemittanceRequest): Promise<TaxRemittanceResponse> {
-    const initiator = this.requireInitiator('Tax Remittance')
-    const [token, cred] = await Promise.all([this.getToken(), this.buildSecurityCredential()])
-    return _remitTax(this.baseUrl, token, cred, initiator, request)
+    return this.darajaCall(async () => {
+      const initiator = this.requireInitiator('Tax Remittance')
+      const [token, cred] = await Promise.all([this.getToken(), this.buildSecurityCredential()])
+      return _remitTax(this.baseUrl, token, cred, initiator, request)
+    })
   }
 
   // ── B2B Express Checkout ───────────────────────────────────────────────────
@@ -275,89 +302,118 @@ export class Mpesa {
   async b2bExpressCheckout(
     request: B2BExpressCheckoutRequest,
   ): Promise<B2BExpressCheckoutResponse> {
-    const token = await this.getToken()
-    return _initiateB2BExpressCheckout(this.baseUrl, token, request)
+    return this.darajaCall(async () => {
+      const token = await this.getToken()
+      return _initiateB2BExpressCheckout(this.baseUrl, token, request)
+    })
   }
 
   // ── B2B Buy Goods ──────────────────────────────────────────────────────────
 
   async b2bBuyGoods(request: B2BBuyGoodsRequest): Promise<B2BBuyGoodsResponse> {
-    const initiator = this.requireInitiator('B2B Buy Goods')
-    const [token, cred] = await Promise.all([this.getToken(), this.buildSecurityCredential()])
-    return _initiateB2BBuyGoods(this.baseUrl, token, cred, initiator, request)
+    return this.darajaCall(async () => {
+      const initiator = this.requireInitiator('B2B Buy Goods')
+      const [token, cred] = await Promise.all([this.getToken(), this.buildSecurityCredential()])
+      return _initiateB2BBuyGoods(this.baseUrl, token, cred, initiator, request)
+    })
   }
 
   // ── B2B Pay Bill ───────────────────────────────────────────────────────────
 
   async b2bPayBill(request: B2BPayBillRequest): Promise<B2BPayBillResponse> {
-    const initiator = this.requireInitiator('B2B Pay Bill')
-    const [token, cred] = await Promise.all([this.getToken(), this.buildSecurityCredential()])
-    return _initiateB2BPayBill(this.baseUrl, token, cred, initiator, request)
+    return this.darajaCall(async () => {
+      const initiator = this.requireInitiator('B2B Pay Bill')
+      const [token, cred] = await Promise.all([this.getToken(), this.buildSecurityCredential()])
+      return _initiateB2BPayBill(this.baseUrl, token, cred, initiator, request)
+    })
   }
 
   // ── B2C Payment (Account Top Up) ──────────────────────────────────────────
 
   async b2cPayment(request: B2CRequest): Promise<B2CResponse> {
-    const initiator = this.requireInitiator('B2C Payment')
-    const [token, cred] = await Promise.all([this.getToken(), this.buildSecurityCredential()])
-    return _initiateB2CPayment(this.baseUrl, token, cred, initiator, request)
+    return this.darajaCall(async () => {
+      const initiator = this.requireInitiator('B2C Payment')
+      const [token, cred] = await Promise.all([this.getToken(), this.buildSecurityCredential()])
+      return _initiateB2CPayment(this.baseUrl, token, cred, initiator, request)
+    })
   }
 
   // ── B2C Disbursement ───────────────────────────────────────────────────────
 
   async b2cDisbursement(request: B2CDisbursementRequest): Promise<B2CDisbursementResponse> {
-    const initiator = this.requireInitiator('B2C Disbursement')
-    const [token, cred] = await Promise.all([this.getToken(), this.buildSecurityCredential()])
-    return _initiateB2CDisbursement(this.baseUrl, token, cred, initiator, request)
+    return this.darajaCall(async () => {
+      const initiator = this.requireInitiator('B2C Disbursement')
+      const req = {
+        ...request,
+        originatorConversationId:
+          request.originatorConversationId ?? generateOriginatorConversationId(),
+      }
+      const [token, cred] = await Promise.all([this.getToken(), this.buildSecurityCredential()])
+      return _initiateB2CDisbursement(this.baseUrl, token, cred, initiator, req)
+    })
   }
 
   // ── Bill Manager ───────────────────────────────────────────────────────────
 
   async billManagerOptIn(request: BillManagerOptInRequest): Promise<BillManagerOptInResponse> {
-    const token = await this.getToken()
-    return _billManagerOptIn(this.baseUrl, token, request)
+    return this.darajaCall(async () => {
+      const token = await this.getToken()
+      return _billManagerOptIn(this.baseUrl, token, request)
+    })
   }
 
   async updateOptIn(
     request: BillManagerUpdateOptInRequest,
   ): Promise<BillManagerUpdateOptInResponse> {
-    const token = await this.getToken()
-    return _updateOptIn(this.baseUrl, token, request)
+    return this.darajaCall(async () => {
+      const token = await this.getToken()
+      return _updateOptIn(this.baseUrl, token, request)
+    })
   }
 
   async sendInvoice(
     request: BillManagerSingleInvoiceRequest,
   ): Promise<BillManagerSingleInvoiceResponse> {
-    const token = await this.getToken()
-    return _sendSingleInvoice(this.baseUrl, token, request)
+    return this.darajaCall(async () => {
+      const token = await this.getToken()
+      return _sendSingleInvoice(this.baseUrl, token, request)
+    })
   }
 
   async sendBulkInvoices(
     request: BillManagerBulkInvoiceRequest,
   ): Promise<BillManagerBulkInvoiceResponse> {
-    const token = await this.getToken()
-    return _sendBulkInvoices(this.baseUrl, token, request)
+    return this.darajaCall(async () => {
+      const token = await this.getToken()
+      return _sendBulkInvoices(this.baseUrl, token, request)
+    })
   }
 
   async cancelInvoice(
     request: BillManagerCancelInvoiceRequest,
   ): Promise<BillManagerCancelInvoiceResponse> {
-    const token = await this.getToken()
-    return _cancelInvoice(this.baseUrl, token, request)
+    return this.darajaCall(async () => {
+      const token = await this.getToken()
+      return _cancelInvoice(this.baseUrl, token, request)
+    })
   }
 
   async cancelBulkInvoices(
     request: BillManagerCancelBulkInvoiceRequest,
   ): Promise<BillManagerCancelBulkInvoiceResponse> {
-    const token = await this.getToken()
-    return _cancelBulkInvoices(this.baseUrl, token, request)
+    return this.darajaCall(async () => {
+      const token = await this.getToken()
+      return _cancelBulkInvoices(this.baseUrl, token, request)
+    })
   }
 
   async reconcilePayment(
     request: BillManagerReconciliationRequest,
   ): Promise<BillManagerReconciliationResponse> {
-    const token = await this.getToken()
-    return _reconcilePayment(this.baseUrl, token, request)
+    return this.darajaCall(async () => {
+      const token = await this.getToken()
+      return _reconcilePayment(this.baseUrl, token, request)
+    })
   }
 
   // ── Utilities ──────────────────────────────────────────────────────────────
