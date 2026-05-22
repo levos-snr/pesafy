@@ -102,7 +102,7 @@
     "lint:fix": "oxlint src --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "prepublishOnly": "pnpm check:all && pnpm build && pnpm size",
+    "prepublishOnly": "pnpm check:all && pnpm build && pnpm size-limit",
     "changeset": "changeset",
     "version-bump": "changeset version",
     "release": "changeset publish --access public",

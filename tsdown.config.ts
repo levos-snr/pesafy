@@ -41,7 +41,6 @@ export default defineConfig([
     deps: { neverBundle: [...NODE_BUILTINS, 'zod'] },
     publint: true,
   },
-
   // ── 2. CLI ─────────────────────────────────────────────────────────────────
   {
     entry: { cli: 'src/cli/index.ts' },
@@ -56,9 +55,7 @@ export default defineConfig([
     platform: 'node',
     deps: { neverBundle: [...NODE_BUILTINS] },
   },
-
   // ── 3. ADAPTERS ────────────────────────────────────────────────────────────
-  // All four adapter sources now live consistently under src/adapters/.
   {
     entry: {
       'adapters/express': 'src/adapters/express.ts',
@@ -78,10 +75,18 @@ export default defineConfig([
     platform: 'neutral',
     outputExtension: () => ({ js: '.js' }),
     deps: {
-      neverBundle: [...NODE_BUILTINS, 'express', 'fastify', 'hono', 'next', 'next/server'],
+      // fastify-plugin added — required for neutral platform to resolve it
+      neverBundle: [
+        ...NODE_BUILTINS,
+        'express',
+        'fastify',
+        'fastify-plugin',
+        'hono',
+        'next',
+        'next/server',
+      ],
     },
   },
-
   // ── 4. REACT ───────────────────────────────────────────────────────────────
   {
     entry: { 'react/index': 'src/components/react/index.tsx' },
