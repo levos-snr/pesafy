@@ -13,8 +13,9 @@
  *   - Requester and Occassion are optional
  */
 
-import { createError } from '../../utils/errors'
-import { httpRequest } from '../../utils/http'
+import { parseWithSchema } from '../../core/validation/zod-error'
+import { B2BPayBillRequestSchema, B2BPayBillResponseSchema } from '../../schemas/b2b'
+import { httpRequest, type DarajaHttpOptions, withDarajaHttp } from '../../utils/http'
 import type { B2BPayBillRequest, B2BPayBillResponse } from './types'
 
 /** Daraja Business Pay Bill endpoint */
@@ -47,64 +48,10 @@ export async function initiateB2BPayBill(
   securityCredential: string,
   initiatorName: string,
   request: B2BPayBillRequest,
+  http?: DarajaHttpOptions,
 ): Promise<B2BPayBillResponse> {
-  // ── Validate CommandID ──────────────────────────────────────────────────────
-  if (!request.commandId || request.commandId !== 'BusinessPayBill') {
-    throw createError({
-      code: 'VALIDATION_ERROR',
-      message:
-        'commandId must be "BusinessPayBill". ' +
-        'This is the only CommandID supported by the Business Pay Bill API.',
-    })
-  }
-
-  // ── Validate amount ─────────────────────────────────────────────────────────
-  const amount = Math.round(request.amount)
-  if (!Number.isFinite(amount) || amount < 1) {
-    throw createError({
-      code: 'VALIDATION_ERROR',
-      message:
-        `amount must be a whole number ≥ 1 ` + `(got ${request.amount} which rounds to ${amount}).`,
-    })
-  }
-
-  // ── Validate required string fields ────────────────────────────────────────
-  if (!request.partyA?.trim()) {
-    throw createError({
-      code: 'VALIDATION_ERROR',
-      message: 'partyA is required — your shortcode from which money will be deducted.',
-    })
-  }
-
-  if (!request.partyB?.trim()) {
-    throw createError({
-      code: 'VALIDATION_ERROR',
-      message: 'partyB is required — the Paybill shortcode to which money will be moved.',
-    })
-  }
-
-  if (!request.accountReference?.trim()) {
-    throw createError({
-      code: 'VALIDATION_ERROR',
-      message:
-        'accountReference is required — the account number associated with the payment ' +
-        '(up to 13 characters).',
-    })
-  }
-
-  if (!request.resultUrl?.trim()) {
-    throw createError({
-      code: 'VALIDATION_ERROR',
-      message: 'resultUrl is required — Safaricom POSTs the async result here.',
-    })
-  }
-
-  if (!request.queueTimeOutUrl?.trim()) {
-    throw createError({
-      code: 'VALIDATION_ERROR',
-      message: 'queueTimeOutUrl is required — Safaricom calls this on request timeout.',
-    })
-  }
+  const validated = parseWithSchema(B2BPayBillRequestSchema, request, 'B2B Pay Bill request')
+  const amount = Math.round(validated.amount)
 
   // ── Build payload matching Daraja spec exactly ──────────────────────────────
   //
@@ -127,34 +74,41 @@ export async function initiateB2BPayBill(
   const payload: Record<string, unknown> = {
     Initiator: initiatorName,
     SecurityCredential: securityCredential,
-    CommandID: request.commandId,
+    CommandID: validated.commandId,
     SenderIdentifierType: IDENTIFIER_TYPE,
     RecieverIdentifierType: IDENTIFIER_TYPE,
     Amount: String(amount),
-    PartyA: String(request.partyA),
-    PartyB: String(request.partyB),
-    // Docs: AccountReference up to 13 characters
-    AccountReference: request.accountReference.slice(0, 13),
-    Remarks: request.remarks ?? 'Business Pay Bill',
-    QueueTimeOutURL: request.queueTimeOutUrl,
-    ResultURL: request.resultUrl,
+    PartyA: String(validated.partyA),
+    PartyB: String(validated.partyB),
+    AccountReference: validated.accountReference.slice(0, 13),
+    Remarks: validated.remarks ?? 'Business Pay Bill',
+    QueueTimeOutURL: validated.queueTimeOutUrl,
+    ResultURL: validated.resultUrl,
   }
 
-  // Requester is optional — included only when explicitly provided
-  if (request.requester?.trim()) {
-    payload['Requester'] = String(request.requester)
+  if (validated.requester?.trim()) {
+    payload['Requester'] = String(validated.requester)
   }
 
-  // Occassion is optional (sic — Daraja typo preserved from docs)
-  if (request.occasion?.trim()) {
-    payload['Occassion'] = request.occasion
+  if (validated.occasion?.trim()) {
+    payload['Occassion'] = validated.occasion
   }
 
-  const { data } = await httpRequest<B2BPayBillResponse>(`${baseUrl}${B2B_PAY_BILL_ENDPOINT}`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${accessToken}` },
-    body: payload,
-  })
+  const { data } = await httpRequest<B2BPayBillResponse>(
+    `${baseUrl}${B2B_PAY_BILL_ENDPOINT}`,
+    withDarajaHttp(
+      {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${accessToken}` },
+        body: payload,
+      },
+      http,
+    ),
+  )
 
-  return data
+  return parseWithSchema(
+    B2BPayBillResponseSchema,
+    data,
+    'B2B Pay Bill response',
+  ) as B2BPayBillResponse
 }

@@ -27,7 +27,9 @@
 import { readFile } from 'node:fs/promises'
 import { TokenManager } from '../core/auth'
 import { encryptSecurityCredential } from '../core/encryption'
+import { generateOriginatorConversationId, IdempotencyManager } from '../core/idempotency'
 import { PesafyError } from '../utils/errors'
+import type { DarajaHttpOptions } from '../utils/http'
 import { err, ok, type Result } from '../types/branded'
 
 import {
@@ -109,6 +111,7 @@ export class Mpesa {
   private readonly config: MpesaConfig
   private readonly tokenManager: TokenManager
   private readonly baseUrl: string
+  readonly idempotencyManager: IdempotencyManager
 
   constructor(config: MpesaConfig) {
     if (!config.consumerKey || !config.consumerSecret) {
@@ -120,6 +123,12 @@ export class Mpesa {
     this.config = config
     this.baseUrl = DARAJA_BASE_URLS[config.environment]
     this.tokenManager = new TokenManager(config.consumerKey, config.consumerSecret, this.baseUrl)
+    this.idempotencyManager = new IdempotencyManager(config.idempotency)
+  }
+
+  /** Idempotency options passed to all outbound Daraja HTTP calls. */
+  private darajaHttp(): DarajaHttpOptions {
+    return { idempotency: this.idempotencyManager }
   }
 
   // ── Internal helpers ────────────────────────────────────────────────────────
@@ -201,7 +210,12 @@ export class Mpesa {
     }
 
     const token = await this.getToken()
-    return processStkPush(this.baseUrl, token, { ...request, shortCode, passKey })
+    return processStkPush(
+      this.baseUrl,
+      token,
+      { ...request, shortCode, passKey },
+      this.darajaHttp(),
+    )
   }
 
   async stkQuery(request: Omit<StkQueryRequest, 'shortCode' | 'passKey'>) {
@@ -216,7 +230,7 @@ export class Mpesa {
     }
 
     const token = await this.getToken()
-    return queryStkPush(this.baseUrl, token, { ...request, shortCode, passKey })
+    return queryStkPush(this.baseUrl, token, { ...request, shortCode, passKey }, this.darajaHttp())
   }
 
   // ── Transaction Status ─────────────────────────────────────────────────────
@@ -224,7 +238,7 @@ export class Mpesa {
   async transactionStatus(request: TransactionStatusRequest) {
     const initiator = this.requireInitiator('Transaction Status')
     const [token, cred] = await Promise.all([this.getToken(), this.buildSecurityCredential()])
-    return queryTransactionStatus(this.baseUrl, token, cred, initiator, request)
+    return queryTransactionStatus(this.baseUrl, token, cred, initiator, request, this.darajaHttp())
   }
 
   // ── Account Balance ────────────────────────────────────────────────────────
@@ -232,7 +246,7 @@ export class Mpesa {
   async accountBalance(request: AccountBalanceRequest): Promise<AccountBalanceResponse> {
     const initiator = this.requireInitiator('Account Balance')
     const [token, cred] = await Promise.all([this.getToken(), this.buildSecurityCredential()])
-    return queryAccountBalance(this.baseUrl, token, cred, initiator, request)
+    return queryAccountBalance(this.baseUrl, token, cred, initiator, request, this.darajaHttp())
   }
 
   // ── Reversal ───────────────────────────────────────────────────────────────
@@ -240,26 +254,26 @@ export class Mpesa {
   async reverseTransaction(request: ReversalRequest): Promise<ReversalResponse> {
     const initiator = this.requireInitiator('Reversal')
     const [token, cred] = await Promise.all([this.getToken(), this.buildSecurityCredential()])
-    return requestReversal(this.baseUrl, token, cred, initiator, request)
+    return requestReversal(this.baseUrl, token, cred, initiator, request, this.darajaHttp())
   }
 
   // ── Dynamic QR ─────────────────────────────────────────────────────────────
 
   async generateDynamicQR(request: DynamicQRRequest): Promise<DynamicQRResponse> {
     const token = await this.getToken()
-    return _generateDynamicQR(this.baseUrl, token, request)
+    return _generateDynamicQR(this.baseUrl, token, request, this.darajaHttp())
   }
 
   // ── C2B ────────────────────────────────────────────────────────────────────
 
   async registerC2BUrls(request: C2BRegisterUrlRequest): Promise<C2BRegisterUrlResponse> {
     const token = await this.getToken()
-    return _registerC2BUrls(this.baseUrl, token, request)
+    return _registerC2BUrls(this.baseUrl, token, request, this.darajaHttp())
   }
 
   async simulateC2B(request: C2BSimulateRequest): Promise<C2BSimulateResponse> {
     const token = await this.getToken()
-    return _simulateC2B(this.baseUrl, token, request)
+    return _simulateC2B(this.baseUrl, token, request, this.darajaHttp())
   }
 
   // ── Tax Remittance ─────────────────────────────────────────────────────────
@@ -267,7 +281,7 @@ export class Mpesa {
   async remitTax(request: TaxRemittanceRequest): Promise<TaxRemittanceResponse> {
     const initiator = this.requireInitiator('Tax Remittance')
     const [token, cred] = await Promise.all([this.getToken(), this.buildSecurityCredential()])
-    return _remitTax(this.baseUrl, token, cred, initiator, request)
+    return _remitTax(this.baseUrl, token, cred, initiator, request, this.darajaHttp())
   }
 
   // ── B2B Express Checkout ───────────────────────────────────────────────────
@@ -276,7 +290,7 @@ export class Mpesa {
     request: B2BExpressCheckoutRequest,
   ): Promise<B2BExpressCheckoutResponse> {
     const token = await this.getToken()
-    return _initiateB2BExpressCheckout(this.baseUrl, token, request)
+    return _initiateB2BExpressCheckout(this.baseUrl, token, request, this.darajaHttp())
   }
 
   // ── B2B Buy Goods ──────────────────────────────────────────────────────────
@@ -284,7 +298,7 @@ export class Mpesa {
   async b2bBuyGoods(request: B2BBuyGoodsRequest): Promise<B2BBuyGoodsResponse> {
     const initiator = this.requireInitiator('B2B Buy Goods')
     const [token, cred] = await Promise.all([this.getToken(), this.buildSecurityCredential()])
-    return _initiateB2BBuyGoods(this.baseUrl, token, cred, initiator, request)
+    return _initiateB2BBuyGoods(this.baseUrl, token, cred, initiator, request, this.darajaHttp())
   }
 
   // ── B2B Pay Bill ───────────────────────────────────────────────────────────
@@ -292,7 +306,7 @@ export class Mpesa {
   async b2bPayBill(request: B2BPayBillRequest): Promise<B2BPayBillResponse> {
     const initiator = this.requireInitiator('B2B Pay Bill')
     const [token, cred] = await Promise.all([this.getToken(), this.buildSecurityCredential()])
-    return _initiateB2BPayBill(this.baseUrl, token, cred, initiator, request)
+    return _initiateB2BPayBill(this.baseUrl, token, cred, initiator, request, this.darajaHttp())
   }
 
   // ── B2C Payment (Account Top Up) ──────────────────────────────────────────
@@ -300,64 +314,69 @@ export class Mpesa {
   async b2cPayment(request: B2CRequest): Promise<B2CResponse> {
     const initiator = this.requireInitiator('B2C Payment')
     const [token, cred] = await Promise.all([this.getToken(), this.buildSecurityCredential()])
-    return _initiateB2CPayment(this.baseUrl, token, cred, initiator, request)
+    return _initiateB2CPayment(this.baseUrl, token, cred, initiator, request, this.darajaHttp())
   }
 
   // ── B2C Disbursement ───────────────────────────────────────────────────────
 
   async b2cDisbursement(request: B2CDisbursementRequest): Promise<B2CDisbursementResponse> {
     const initiator = this.requireInitiator('B2C Disbursement')
+    const req = {
+      ...request,
+      originatorConversationId:
+        request.originatorConversationId ?? generateOriginatorConversationId(),
+    }
     const [token, cred] = await Promise.all([this.getToken(), this.buildSecurityCredential()])
-    return _initiateB2CDisbursement(this.baseUrl, token, cred, initiator, request)
+    return _initiateB2CDisbursement(this.baseUrl, token, cred, initiator, req, this.darajaHttp())
   }
 
   // ── Bill Manager ───────────────────────────────────────────────────────────
 
   async billManagerOptIn(request: BillManagerOptInRequest): Promise<BillManagerOptInResponse> {
     const token = await this.getToken()
-    return _billManagerOptIn(this.baseUrl, token, request)
+    return _billManagerOptIn(this.baseUrl, token, request, this.darajaHttp())
   }
 
   async updateOptIn(
     request: BillManagerUpdateOptInRequest,
   ): Promise<BillManagerUpdateOptInResponse> {
     const token = await this.getToken()
-    return _updateOptIn(this.baseUrl, token, request)
+    return _updateOptIn(this.baseUrl, token, request, this.darajaHttp())
   }
 
   async sendInvoice(
     request: BillManagerSingleInvoiceRequest,
   ): Promise<BillManagerSingleInvoiceResponse> {
     const token = await this.getToken()
-    return _sendSingleInvoice(this.baseUrl, token, request)
+    return _sendSingleInvoice(this.baseUrl, token, request, this.darajaHttp())
   }
 
   async sendBulkInvoices(
     request: BillManagerBulkInvoiceRequest,
   ): Promise<BillManagerBulkInvoiceResponse> {
     const token = await this.getToken()
-    return _sendBulkInvoices(this.baseUrl, token, request)
+    return _sendBulkInvoices(this.baseUrl, token, request, this.darajaHttp())
   }
 
   async cancelInvoice(
     request: BillManagerCancelInvoiceRequest,
   ): Promise<BillManagerCancelInvoiceResponse> {
     const token = await this.getToken()
-    return _cancelInvoice(this.baseUrl, token, request)
+    return _cancelInvoice(this.baseUrl, token, request, this.darajaHttp())
   }
 
   async cancelBulkInvoices(
     request: BillManagerCancelBulkInvoiceRequest,
   ): Promise<BillManagerCancelBulkInvoiceResponse> {
     const token = await this.getToken()
-    return _cancelBulkInvoices(this.baseUrl, token, request)
+    return _cancelBulkInvoices(this.baseUrl, token, request, this.darajaHttp())
   }
 
   async reconcilePayment(
     request: BillManagerReconciliationRequest,
   ): Promise<BillManagerReconciliationResponse> {
     const token = await this.getToken()
-    return _reconcilePayment(this.baseUrl, token, request)
+    return _reconcilePayment(this.baseUrl, token, request, this.darajaHttp())
   }
 
   // ── Utilities ──────────────────────────────────────────────────────────────

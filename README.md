@@ -1482,13 +1482,15 @@ console.log(mpesa.environment) // "sandbox" | "production"
 
 ### Planned (Library)
 
-- [ ] **Idempotency keys** — automatic deduplication headers
-- [ ] **Webhook signature verification** — once Safaricom ships HMAC support
+- [x] **Idempotency keys** — automatic deduplication headers
+- [x] **Webhook signature verification** — opt-in HMAC preview (IP verify
+      remains default)
 - [ ] **React hooks** — `useStkPush()`, `usePaymentStatus()` with polling
 - [ ] **Vue composables** — `useStkPush()` for Vue 3
 - [ ] **OpenAPI spec** — auto-generated from types
 - [ ] **Mock server** — offline Daraja sandbox for unit testing
-- [ ] **Zod schemas** — runtime validation of all request / response shapes
+- [x] **Zod schemas** — runtime validation (STK, B2C Disbursement, B2B Express +
+      exported schemas)
 - [ ] **SvelteKit adapter** — `createMpesaSvelteHandler()`
 - [ ] **Astro adapter** — API route helpers
 

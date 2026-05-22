@@ -10,8 +10,10 @@
  *   POST https://sandbox.safaricom.co.ke/mpesa/c2b/v2/simulate
  */
 
+import { parseWithSchema } from '../../core/validation/zod-error'
+import { C2BSimulateRequestSchema, C2BSimulateResponseSchema } from '../../schemas/c2b'
 import { createError } from '../../utils/errors'
-import { httpRequest } from '../../utils/http'
+import { httpRequest, type DarajaHttpOptions, withDarajaHttp } from '../../utils/http'
 import type { C2BApiVersion, C2BSimulateRequest, C2BSimulateResponse } from './types'
 
 /**
@@ -40,8 +42,10 @@ export async function simulateC2B(
   baseUrl: string,
   accessToken: string,
   request: C2BSimulateRequest,
+  http?: DarajaHttpOptions,
 ): Promise<C2BSimulateResponse> {
-  // ── Sandbox guard (per docs: simulate not available in production) ──────────
+  const validated = parseWithSchema(C2BSimulateRequestSchema, request, 'C2B Simulate request')
+
   if (!baseUrl.includes('sandbox')) {
     throw createError({
       code: 'VALIDATION_ERROR',
@@ -51,47 +55,9 @@ export async function simulateC2B(
     })
   }
 
-  // ── Validate shortCode ──────────────────────────────────────────────────────
-  if (!request.shortCode || !String(request.shortCode).trim()) {
-    throw createError({
-      code: 'VALIDATION_ERROR',
-      message: 'shortCode is required',
-    })
-  }
-
-  // ── Validate commandId ──────────────────────────────────────────────────────
-  if (
-    request.commandId !== 'CustomerPayBillOnline' &&
-    request.commandId !== 'CustomerBuyGoodsOnline'
-  ) {
-    throw createError({
-      code: 'VALIDATION_ERROR',
-      message:
-        `commandId must be "CustomerPayBillOnline" or "CustomerBuyGoodsOnline". ` +
-        `Got: "${String(request.commandId)}"`,
-    })
-  }
-
-  // ── Validate amount (whole number ≥ 1 per docs) ─────────────────────────────
-  const amount = Math.round(request.amount)
-  if (!Number.isFinite(amount) || amount < 1) {
-    throw createError({
-      code: 'VALIDATION_ERROR',
-      message: `amount must be a whole number ≥ 1 (got ${request.amount})`,
-    })
-  }
-
-  // ── Validate msisdn ─────────────────────────────────────────────────────────
-  if (!request.msisdn || !String(request.msisdn).trim()) {
-    throw createError({
-      code: 'VALIDATION_ERROR',
-      message: 'msisdn is required. Sandbox test MSISDN: 254708374149',
-    })
-  }
-
-  // ── Determine transaction type and API version ──────────────────────────────
-  const isBuyGoods = request.commandId === 'CustomerBuyGoodsOnline'
-  const version: C2BApiVersion = request.apiVersion ?? 'v2'
+  const amount = Math.round(validated.amount)
+  const isBuyGoods = validated.commandId === 'CustomerBuyGoodsOnline'
+  const version: C2BApiVersion = validated.apiVersion ?? 'v2'
 
   // ── Build payload ───────────────────────────────────────────────────────────
   //
@@ -100,25 +66,31 @@ export async function simulateC2B(
   // For CustomerBuyGoodsOnline the key must be absent from the payload.
   //
   const payload: Record<string, unknown> = {
-    ShortCode: Number(request.shortCode),
-    CommandID: request.commandId,
+    ShortCode: Number(validated.shortCode),
+    CommandID: validated.commandId,
     Amount: amount,
-    Msisdn: Number(request.msisdn),
+    Msisdn: Number(validated.msisdn),
   }
 
   if (!isBuyGoods) {
-    // Paybill: include BillRefNumber (empty string acceptable when no ref needed)
-    payload['BillRefNumber'] = request.billRefNumber ?? ''
+    payload['BillRefNumber'] = validated.billRefNumber!.trim()
   }
 
   const { data } = await httpRequest<C2BSimulateResponse>(
     `${baseUrl}/mpesa/c2b/${version}/simulate`,
-    {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${accessToken}` },
-      body: payload,
-    },
+    withDarajaHttp(
+      {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${accessToken}` },
+        body: payload,
+      },
+      http,
+    ),
   )
 
-  return data
+  return parseWithSchema(
+    C2BSimulateResponseSchema,
+    data,
+    'C2B Simulate response',
+  ) as C2BSimulateResponse
 }

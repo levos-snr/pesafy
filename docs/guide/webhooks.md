@@ -14,9 +14,34 @@ response, it retries the callback and may eventually blacklist your URL. :::
 
 ## IP Verification
 
-Daraja does **not** use HMAC webhook signatures like Stripe or GitHub. Instead,
-you verify that callbacks originate from Safaricom's officially documented IP
-range.
+Daraja does **not** currently document HMAC webhook signatures like Stripe or
+GitHub. Today you verify callbacks using Safaricom's officially documented IP
+range. pesafy also ships **opt-in HMAC verification** (`verifyWebhookHMAC`,
+`verifyWebhook`) for when Safaricom publishes signature support — keep
+`requireHMAC: false` until then.
+
+### HMAC verification (preview)
+
+When Safaricom documents webhook signing, pass the raw body, signature header,
+and secret:
+
+```ts
+import { verifyWebhook } from 'pesafy'
+
+const result = await verifyWebhook({
+  requestIP: clientIp,
+  secret: process.env.MPESA_WEBHOOK_SECRET,
+  signature: req.headers['x-safaricom-signature'] as string,
+  rawBody: req.rawBody, // must be the unparsed request body
+  requireHMAC: false, // set true only after Safaricom documents HMAC
+})
+
+if (!result.valid) {
+  console.warn(result.errors)
+}
+```
+
+### IP verification
 
 ```ts
 import { verifyWebhookIP, SAFARICOM_IPS } from 'pesafy'
@@ -49,9 +74,21 @@ import { SAFARICOM_IPS } from 'pesafy'
 // ]
 ```
 
+::: warning Trusted proxies Only trust `X-Forwarded-For` when your app sits
+behind a reverse proxy you control. Otherwise an attacker can spoof a Safaricom
+IP. Use the connection IP or a header your proxy sets (e.g. `CF-Connecting-IP`).
+:::
+
 ::: tip Local development Use `skipIPCheck: true` in your adapter config, or
 simply skip the `verifyWebhookIP` call during development. Never skip IP checks
 in production. :::
+
+::: info Multi-instance idempotency The default in-memory idempotency store is
+per process. For horizontal scaling, provide a custom `IdempotencyStore` (Redis,
+etc.) via `Mpesa` config. :::
+
+Framework adapters accept optional `webhookSecret`, `requireHMAC`, and
+`signatureHeader` and call `verifyWebhook` with the raw body on webhook routes.
 
 ## STK Push callback
 

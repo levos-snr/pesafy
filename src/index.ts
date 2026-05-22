@@ -73,6 +73,21 @@ export { createError, isPesafyError, PesafyError } from './utils/errors'
 // ── 6. Encryption ─────────────────────────────────────────────────────────────
 export { encryptSecurityCredential } from './core/encryption'
 
+// ── 6b. Idempotency ───────────────────────────────────────────────────────────
+export {
+  generateIdempotencyKey,
+  generateOriginatorConversationId,
+  generateRequestRefId,
+  IdempotencyManager,
+  InMemoryIdempotencyStore,
+  type IdempotencyConfig,
+  type IdempotencyEntry,
+  type IdempotencyStore,
+} from './core/idempotency'
+
+// ── 6c. Zod schemas (runtime validation) ──────────────────────────────────────
+export * from './schemas'
+
 // ── 7. Phone utilities ────────────────────────────────────────────────────────
 export { formatSafaricomPhone } from './utils/phone'
 
@@ -493,6 +508,8 @@ export type {
   WebhookEventType,
   WebhookHandlerOptions,
   WebhookHandlerResult,
+  WebhookVerificationOptions,
+  WebhookVerificationResult,
 } from './mpesa/webhooks'
 export {
   extractAmount,
@@ -503,6 +520,8 @@ export {
   parseStkPushWebhook,
   retryWithBackoff,
   SAFARICOM_IPS,
+  verifyWebhook,
+  verifyWebhookHMAC,
   verifyWebhookIP,
 } from './mpesa/webhooks'
 

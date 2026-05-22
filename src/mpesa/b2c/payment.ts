@@ -12,8 +12,9 @@
  *   - Requester is optional
  */
 
-import { createError } from '../../utils/errors'
-import { httpRequest } from '../../utils/http'
+import { parseWithSchema } from '../../core/validation/zod-error'
+import { B2CRequestSchema, B2CResponseSchema } from '../../schemas/b2c'
+import { httpRequest, type DarajaHttpOptions, withDarajaHttp } from '../../utils/http'
 import type { B2CRequest, B2CResponse } from './types'
 
 /** The only endpoint documented for this API */
@@ -43,63 +44,10 @@ export async function initiateB2CPayment(
   securityCredential: string,
   initiatorName: string,
   request: B2CRequest,
+  http?: DarajaHttpOptions,
 ): Promise<B2CResponse> {
-  // ── Validate CommandID ──────────────────────────────────────────────────────
-  // Documentation: "Use BusinessPayToBulk only"
-  if (!request.commandId || request.commandId !== 'BusinessPayToBulk') {
-    throw createError({
-      code: 'VALIDATION_ERROR',
-      message:
-        'commandId must be "BusinessPayToBulk". ' +
-        'This is the only CommandID supported by the B2C Account Top Up API.',
-    })
-  }
-
-  // ── Validate amount ─────────────────────────────────────────────────────────
-  const amount = Math.round(request.amount)
-  if (!Number.isFinite(amount) || amount < 1) {
-    throw createError({
-      code: 'VALIDATION_ERROR',
-      message:
-        `amount must be a whole number ≥ 1 ` + `(got ${request.amount} which rounds to ${amount}).`,
-    })
-  }
-
-  // ── Validate required string fields ────────────────────────────────────────
-  if (!request.partyA?.trim()) {
-    throw createError({
-      code: 'VALIDATION_ERROR',
-      message: 'partyA is required — the sender shortcode from which funds are deducted.',
-    })
-  }
-
-  if (!request.partyB?.trim()) {
-    throw createError({
-      code: 'VALIDATION_ERROR',
-      message: 'partyB is required — the receiver B2C shortcode that receives the funds.',
-    })
-  }
-
-  if (!request.accountReference?.trim()) {
-    throw createError({
-      code: 'VALIDATION_ERROR',
-      message: 'accountReference is required — a reference for this transaction.',
-    })
-  }
-
-  if (!request.resultUrl?.trim()) {
-    throw createError({
-      code: 'VALIDATION_ERROR',
-      message: 'resultUrl is required — Safaricom POSTs the async result here.',
-    })
-  }
-
-  if (!request.queueTimeOutUrl?.trim()) {
-    throw createError({
-      code: 'VALIDATION_ERROR',
-      message: 'queueTimeOutUrl is required — Safaricom calls this on request timeout.',
-    })
-  }
+  const validated = parseWithSchema(B2CRequestSchema, request, 'B2C request')
+  const amount = Math.round(validated.amount)
 
   // ── Build payload matching Daraja spec exactly ──────────────────────────────
   //
@@ -121,28 +69,33 @@ export async function initiateB2CPayment(
   const payload: Record<string, unknown> = {
     Initiator: initiatorName,
     SecurityCredential: securityCredential,
-    CommandID: request.commandId,
+    CommandID: validated.commandId,
     SenderIdentifierType: IDENTIFIER_TYPE,
     RecieverIdentifierType: IDENTIFIER_TYPE,
     Amount: String(amount),
-    PartyA: String(request.partyA),
-    PartyB: String(request.partyB),
-    AccountReference: request.accountReference,
-    Remarks: request.remarks ?? 'B2C Account Top Up',
-    QueueTimeOutURL: request.queueTimeOutUrl,
-    ResultURL: request.resultUrl,
+    PartyA: String(validated.partyA),
+    PartyB: String(validated.partyB),
+    AccountReference: validated.accountReference,
+    Remarks: validated.remarks ?? 'B2C Account Top Up',
+    QueueTimeOutURL: validated.queueTimeOutUrl,
+    ResultURL: validated.resultUrl,
   }
 
-  // Requester is optional — only included when explicitly provided (per docs)
-  if (request.requester?.trim()) {
-    payload['Requester'] = String(request.requester)
+  if (validated.requester?.trim()) {
+    payload['Requester'] = String(validated.requester)
   }
 
-  const { data } = await httpRequest<B2CResponse>(`${baseUrl}${B2C_ENDPOINT}`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${accessToken}` },
-    body: payload,
-  })
+  const { data } = await httpRequest<B2CResponse>(
+    `${baseUrl}${B2C_ENDPOINT}`,
+    withDarajaHttp(
+      {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${accessToken}` },
+        body: payload,
+      },
+      http,
+    ),
+  )
 
-  return data
+  return parseWithSchema(B2CResponseSchema, data, 'B2C response') as B2CResponse
 }

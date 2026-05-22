@@ -1,0 +1,27 @@
+---
+"pesafy": patch
+---
+
+# pesafy 0.0.1 — first public release
+
+First publish of the **pesafy** M-PESA Daraja SDK to npm.
+
+## Package foundation
+
+- Official npm registry only (`.npmrc`, pinned lockfile, `zod` runtime dependency)
+- Version **0.0.1** with Changesets, `CHANGELOG.md`, and npm provenance
+- Hardened `prepublishOnly`: lint, format, typecheck, coverage, build, size-limit
+- CI publish workflow: lint, format, coverage, build before release
+
+## Features
+
+- **Mpesa client** — STK Push, C2B, B2C/B2B, account balance, transaction status, reversal, tax remittance, dynamic QR, bill manager
+- **Idempotency** — automatic `Idempotency-Key` on mutating POSTs, `IdempotencyManager`, pluggable store, auto `OriginatorConversationID` for B2C disbursement
+- **Zod validation** — runtime schemas for STK Push, B2C Disbursement, B2B Express Checkout, webhooks; exported from `pesafy`
+- **Webhooks** — Safaricom IP allowlist, STK/callback helpers, opt-in HMAC preview (`verifyWebhook`, `verifyWebhookHMAC`)
+- **Framework adapters** — Express, Hono, Fastify, Next.js
+- **CLI**, branded types, `Result<T>` safe methods, encryption, phone utilities
+
+## Breaking note
+
+Initial public API at 0.0.1; stricter Zod validation may reject payloads that previously passed loose checks.

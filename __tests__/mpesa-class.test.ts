@@ -19,7 +19,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // ── Mocks ─────────────────────────────────────────────────────────────────────
 // Mock HTTP so no real network calls happen
-vi.mock('../src/utils/http', () => ({ httpRequest: vi.fn() }))
+vi.mock('../src/utils/http', () => ({ httpRequest: vi.fn(), withDarajaHttp: <T>(opts: T) => opts }))
 
 // Mock fs/promises so certificate path tests don't touch disk
 vi.mock('node:fs/promises', () => ({

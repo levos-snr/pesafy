@@ -7,7 +7,20 @@
  * exponential back-off + ±25 % jitter. Never retries 4xx errors.
  */
 
+import type { IdempotencyManager } from '../../core/idempotency'
 import { PesafyError } from '../errors'
+
+export type { DarajaHttpOptions } from './types'
+import type { DarajaHttpOptions } from './types'
+
+/** Merge explicit Daraja HTTP options into an httpRequest options object. */
+export function withDarajaHttp(
+  options: HttpRequestOptions,
+  http?: DarajaHttpOptions,
+): HttpRequestOptions {
+  if (!http?.idempotency) return options
+  return { ...options, idempotency: http.idempotency }
+}
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -39,6 +52,11 @@ export interface HttpRequestOptions {
    * Daraja ignores it but useful for your own gateway layer.
    */
   idempotencyKey?: string
+  /**
+   * Idempotency manager — auto-injects keys and detects duplicates on POST.
+   * Pass from `Mpesa` via `DarajaHttpOptions`; do not use module-global state.
+   */
+  idempotency?: IdempotencyManager
 }
 
 export interface HttpResponse<T> {
@@ -82,8 +100,15 @@ export async function httpRequest<T = unknown>(
     ...options.headers,
   }
 
-  if (options.idempotencyKey) {
-    headers['Idempotency-Key'] = options.idempotencyKey
+  const manager = options.idempotency
+  let idempotencyKey = options.idempotencyKey
+
+  if (options.method === 'POST' && manager?.enabled) {
+    idempotencyKey = manager.reserve(idempotencyKey)
+    const headerName = manager.headerName
+    headers[headerName] = idempotencyKey
+  } else if (idempotencyKey) {
+    headers['Idempotency-Key'] = idempotencyKey
   }
 
   const init: RequestInit = {
@@ -127,6 +152,7 @@ export async function httpRequest<T = unknown>(
         })
       }
       if (attempt < maxRetries) continue
+      if (idempotencyKey && manager?.enabled) manager.release(idempotencyKey)
       throw lastError
     } finally {
       clearTimeout(tid)
@@ -152,6 +178,9 @@ export async function httpRequest<T = unknown>(
     })
 
     if (response.ok) {
+      if (idempotencyKey && manager?.enabled) {
+        manager.complete(idempotencyKey)
+      }
       return { data: data as T, status: response.status, headers: responseHeaders }
     }
 
@@ -179,8 +208,14 @@ export async function httpRequest<T = unknown>(
     })
 
     if (isTransient && attempt < maxRetries) continue
+    if (idempotencyKey && manager?.enabled) {
+      manager.release(idempotencyKey)
+    }
     throw lastError
   }
 
+  if (idempotencyKey && manager?.enabled) {
+    manager.release(idempotencyKey)
+  }
   throw lastError!
 }

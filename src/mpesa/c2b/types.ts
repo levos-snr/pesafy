@@ -143,26 +143,24 @@ export interface C2BRegisterUrlRequest {
 }
 
 /**
- * Response from C2B Register URL API.
- *
- * Daraja response shape:
- * {
- *   "OriginatorCoversationID": "7619-37765134-1",
- *   "ResponseCode":            "0",
- *   "ResponseDescription":     "success"
- * }
+ * Shared Daraja C2B response fields (Register URL, Simulate, etc.).
  *
  * Note: "OriginatorCoversationID" — Daraja spells "Conversation" as
  * "Coversation" in the actual API response. We preserve the typo to
  * match the real payload.
  */
-export interface C2BRegisterUrlResponse {
+export interface C2BBaseResponse {
   /** Global unique identifier for this request (note Daraja's spelling typo) */
   OriginatorCoversationID: string
   /** "0" = success */
   ResponseCode: string
   ResponseDescription: string
 }
+
+/**
+ * Response from C2B Register URL API.
+ */
+export interface C2BRegisterUrlResponse extends C2BBaseResponse {}
 
 // ── Simulate (Sandbox only) ───────────────────────────────────────────────────
 
@@ -210,23 +208,8 @@ export interface C2BSimulateRequest {
   apiVersion?: C2BApiVersion
 }
 
-/**
- * Response from C2B Simulate API.
- *
- * Daraja response shape:
- * {
- *   "OriginatorCoversationID": "53e3-4aa8-9fe0-8fb5e4092cdd3405976",
- *   "ResponseCode":            "0",
- *   "ResponseDescription":     "Accept the service request successfully."
- * }
- */
-export interface C2BSimulateResponse {
-  /** Global unique identifier for this request */
-  OriginatorCoversationID: string
-  /** "0" = accepted */
-  ResponseCode: string
-  ResponseDescription: string
-}
+/** Response from C2B Simulate API. */
+export interface C2BSimulateResponse extends C2BBaseResponse {}
 
 // ── Validation Callback (POST → your ValidationURL) ───────────────────────────
 

@@ -1,18 +1,9 @@
-// src/utils/http/types.ts
+import type { IdempotencyManager } from '../../core/idempotency'
 
 /**
- * HTTP client types
+ * Optional HTTP options for Daraja outbound calls.
+ * Pass from `Mpesa` to enable idempotency without global async context.
  */
-
-export interface HttpRequestOptions {
-  method?: 'GET' | 'POST'
-  headers?: Record<string, string>
-  body?: unknown
-  timeout?: number
-}
-
-export interface HttpResponse<T = unknown> {
-  data: T
-  status: number
-  headers: Headers
+export interface DarajaHttpOptions {
+  idempotency?: IdempotencyManager
 }

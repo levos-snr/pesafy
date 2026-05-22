@@ -52,5 +52,7 @@ test-report.junit.xml
 # pnpm
 .pnpm-store/
 
+.cursor/
+
 
 

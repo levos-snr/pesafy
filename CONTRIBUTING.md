@@ -66,14 +66,14 @@ pnpm lint           # Lint with oxlint
 pnpm lint:fix       # Lint and auto-fix
 pnpm format         # Format with prettier
 pnpm typecheck      # tsc --noEmit
-pnpm check          # Lint + format check combined
+pnpm check:all      # Lint + format + typecheck + test coverage
 ```
 
 ### Adding a new feature
 
 1. Create a branch: `git checkout -b feat/my-feature`
 2. Make your changes in `src/`
-3. Add/update tests in `src/**/*.test.ts`
+3. Add/update tests in `__tests__/**/*.test.ts`
 4. Run `pnpm test` and `pnpm typecheck`
 5. Add a changeset (see below)
 6. Open a Pull Request

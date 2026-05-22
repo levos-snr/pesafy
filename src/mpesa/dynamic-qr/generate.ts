@@ -11,15 +11,17 @@
  *   400.003.01 — Invalid Access Token
  */
 
+import { parseWithSchema } from '../../core/validation/zod-error'
+import { DynamicQRRequestSchema, DynamicQRResponseSchema } from '../../schemas/async-apis'
 import { PesafyError } from '../../utils/errors'
-import { httpRequest } from '../../utils/http'
+import { httpRequest, type DarajaHttpOptions, withDarajaHttp } from '../../utils/http'
 import type {
   DynamicQRDarajaPayload,
   DynamicQRErrorResponse,
   DynamicQRRequest,
   DynamicQRResponse,
 } from './types'
-import { DEFAULT_QR_SIZE, validateDynamicQRRequest } from './validators'
+import { DEFAULT_QR_SIZE } from './validators'
 
 // ── Daraja error code → PesafyError mapping ───────────────────────────────────
 
@@ -144,23 +146,11 @@ export async function generateDynamicQR(
   baseUrl: string,
   accessToken: string,
   request: DynamicQRRequest,
+  http?: DarajaHttpOptions,
 ): Promise<DynamicQRResponse> {
-  // ── 1. Pre-flight validation ───────────────────────────────────────────────
+  const validated = parseWithSchema(DynamicQRRequestSchema, request, 'Dynamic QR request')
 
-  const validation = validateDynamicQRRequest(request)
-
-  if (!validation.valid) {
-    const summary = Object.entries(validation.errors)
-      .map(([field, msg]) => `  • ${field}: ${msg}`)
-      .join('\n')
-
-    throw new PesafyError({
-      code: 'VALIDATION_ERROR',
-      message: `Dynamic QR request validation failed:\n${summary}`,
-    })
-  }
-
-  // ── 2. Guard: access token must be non-empty ───────────────────────────────
+  // ── Guard: access token must be non-empty ───────────────────────────────
 
   if (!accessToken || typeof accessToken !== 'string' || accessToken.trim().length === 0) {
     throw new PesafyError({
@@ -173,15 +163,15 @@ export async function generateDynamicQR(
 
   // ── 3. Build Daraja payload (camelCase → PascalCase, size coerced to string) ─
 
-  const size = request.size ?? DEFAULT_QR_SIZE
-  const amount = Math.round(request.amount)
+  const size = validated.size ?? DEFAULT_QR_SIZE
+  const amount = Math.round(validated.amount)
 
   const payload: DynamicQRDarajaPayload = {
-    MerchantName: request.merchantName.trim(),
-    RefNo: request.refNo.trim(),
+    MerchantName: validated.merchantName.trim(),
+    RefNo: validated.refNo.trim(),
     Amount: amount,
-    TrxCode: request.trxCode,
-    CPI: request.cpi.trim(),
+    TrxCode: validated.trxCode,
+    CPI: validated.cpi.trim(),
     Size: String(size),
   }
 
@@ -189,13 +179,19 @@ export async function generateDynamicQR(
 
   const url = `${baseUrl}/mpesa/qrcode/v1/generate`
 
-  const { data } = await httpRequest<DynamicQRResponse | DynamicQRErrorResponse>(url, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-    },
-    body: payload,
-  })
+  const { data } = await httpRequest<DynamicQRResponse | DynamicQRErrorResponse>(
+    url,
+    withDarajaHttp(
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: payload,
+      },
+      http,
+    ),
+  )
 
   // ── 5. Handle Daraja error responses ──────────────────────────────────────
 
@@ -215,5 +211,5 @@ export async function generateDynamicQR(
     })
   }
 
-  return data
+  return parseWithSchema(DynamicQRResponseSchema, data, 'Dynamic QR response') as DynamicQRResponse
 }

@@ -33,6 +33,12 @@ jobs:
       - name: Type check
         run: pnpm typecheck
 
+      - name: Lint and format
+        run: pnpm lint && pnpm format:check
+
+      - name: Test with coverage
+        run: pnpm test:coverage
+
       - name: Build package
         run: pnpm build
 

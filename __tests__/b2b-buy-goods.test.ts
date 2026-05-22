@@ -38,6 +38,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../src/utils/http', () => ({
   httpRequest: vi.fn(),
+  withDarajaHttp: <T>(opts: T) => opts,
 }))
 
 // ── Imports ───────────────────────────────────────────────────────────────────

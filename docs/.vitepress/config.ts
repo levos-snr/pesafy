@@ -48,7 +48,7 @@ export default defineConfig({
       { text: 'Docs ', link: '/api/', activeMatch: '/api/' },
       { text: 'Adapters', link: '/adapters/', activeMatch: '/adapters/' },
       {
-        text: '0.5.1',
+        text: '0.0.1',
         items: [
           {
             text: 'Changelog',
@@ -78,6 +78,7 @@ export default defineConfig({
           text: 'Core Concepts',
           items: [
             { text: 'Error Handling', link: '/guide/error-handling' },
+            { text: 'Runtime Validation (Zod)', link: '/guide/validation' },
             { text: 'Webhooks & IP Verification', link: '/guide/webhooks' },
             { text: 'Branded Types', link: '/guide/branded-types' },
           ],

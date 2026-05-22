@@ -1,6 +1,6 @@
 {
   "name": "pesafy",
-  "version": "0.5.4",
+  "version": "0.0.1",
   "private": false,
   "description": "Type-safe M-PESA Daraja SDK for Node.js, Bun, Deno, Cloudflare Workers, and all JS frameworks",
   "keywords": [
@@ -87,7 +87,8 @@
   "packageManager": "pnpm@10.33.0",
   "publishConfig": {
     "access": "public",
-    "registry": "https://registry.npmjs.org"
+    "registry": "https://registry.npmjs.org",
+    "provenance": true
   },
   "scripts": {
     "prepare": "simple-git-hooks",
@@ -101,7 +102,7 @@
     "lint:fix": "oxlint src --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "prepublishOnly": "pnpm typecheck && pnpm build",
+    "prepublishOnly": "pnpm check:all && pnpm build && pnpm size",
     "changeset": "changeset",
     "version-bump": "changeset version",
     "release": "changeset publish --access public",
@@ -112,13 +113,13 @@
     "size-limit": "size-limit",
     "size": "pnpm build && size-limit",
     "size:why": "pnpm build && size-limit --why",
-    "check:all": "pnpm lint && pnpm format:check && pnpm typecheck"
+    "check:all": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm test:coverage"
   },
   "size-limit": [
     {
       "name": "Core (index)",
       "path": "dist/index.js",
-      "limit": "35 kB"
+      "limit": "55 kB"
     },
     {
       "name": "Adapter: Express",
@@ -160,7 +161,8 @@
   },
   "pnpm": {
     "overrides": {
-      "vite": "^7.3.2"
+      "vite": "^7.3.2",
+      "fastify": ">=5.8.5"
     }
   },
   "devDependencies": {
@@ -172,7 +174,7 @@
     "fastify-plugin": "^5.1.0",
     "hono": "^4.4.0",
     "lint-staged": "^16.4.0",
-    "oxlint": "latest",
+    "oxlint": "^1.39.0",
     "prettier": "^3.5.3",
     "publint": "^0.3.12",
     "simple-git-hooks": "^2.13.0",
@@ -213,5 +215,8 @@
     "packages": [
       "."
     ]
+  },
+  "dependencies": {
+    "zod": "^3.25.76"
   }
 }

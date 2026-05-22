@@ -33,7 +33,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 // ── Mock HTTP layer ────────────────────────────────────────────────────────────
-vi.mock('../src/utils/http', () => ({ httpRequest: vi.fn() }))
+vi.mock('../src/utils/http', () => ({ httpRequest: vi.fn(), withDarajaHttp: <T>(opts: T) => opts }))
 
 // ── Import everything from the ROOT package entry ─────────────────────────────
 import {

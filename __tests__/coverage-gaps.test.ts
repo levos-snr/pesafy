@@ -16,7 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { formatSafaricomPhone } from '../src/utils/phone'
 
 // ── auth ───────────────────────────────────────────────────────────────────────
-vi.mock('../src/utils/http', () => ({ httpRequest: vi.fn() }))
+vi.mock('../src/utils/http', () => ({ httpRequest: vi.fn(), withDarajaHttp: <T>(opts: T) => opts }))
 
 import { httpRequest } from '../src/utils/http'
 import { TokenManager } from '../src/core/auth/token-manager'

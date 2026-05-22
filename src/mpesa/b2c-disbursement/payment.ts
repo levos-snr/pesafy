@@ -5,8 +5,11 @@
  * Endpoint: POST /mpesa/b2c/v3/paymentrequest
  */
 
+import { generateOriginatorConversationId } from '../../core/idempotency'
+import { parseWithSchema } from '../../core/validation/zod-error'
+import { B2CDisbursementRequestSchema, B2CDisbursementResponseSchema } from '../../schemas/b2c'
 import { createError } from '../../utils/errors'
-import { httpRequest } from '../../utils/http'
+import { httpRequest, type DarajaHttpOptions, withDarajaHttp } from '../../utils/http'
 import type { B2CDisbursementRequest, B2CDisbursementResponse } from './types'
 
 const B2C_DISBURSEMENT_ENDPOINT = '/mpesa/b2c/v3/paymentrequest'
@@ -28,64 +31,65 @@ export async function initiateB2CDisbursement(
   securityCredential: string,
   initiatorName: string,
   request: B2CDisbursementRequest,
+  http?: DarajaHttpOptions,
 ): Promise<B2CDisbursementResponse> {
+  const originatorConversationId =
+    request.originatorConversationId?.trim() || generateOriginatorConversationId()
+  const validated = parseWithSchema(
+    B2CDisbursementRequestSchema,
+    { ...request, originatorConversationId },
+    'B2C Disbursement request',
+  )
+
   // ── Validate CommandID ──────────────────────────────────────────────────────
-  if (!request.commandId || !VALID_COMMAND_IDS.has(request.commandId)) {
+  if (!validated.commandId || !VALID_COMMAND_IDS.has(validated.commandId)) {
     throw createError({
       code: 'VALIDATION_ERROR',
       message:
         `commandId must be one of: BusinessPayment, SalaryPayment, PromotionPayment. ` +
-        `Got "${request.commandId}".`,
+        `Got "${validated.commandId}".`,
     })
   }
 
   // ── Validate amount ─────────────────────────────────────────────────────────
-  const amount = Math.round(request.amount)
+  const amount = Math.round(validated.amount)
   if (!Number.isFinite(amount) || amount < 10) {
     throw createError({
       code: 'VALIDATION_ERROR',
-      message: `amount must be ≥ 10 KES (got ${request.amount} which rounds to ${amount}).`,
-    })
-  }
-
-  // ── Validate OriginatorConversationID ──────────────────────────────────────
-  if (!request.originatorConversationId?.trim()) {
-    throw createError({
-      code: 'VALIDATION_ERROR',
-      message: 'originatorConversationId is required — a unique ID per request.',
+      message: `amount must be ≥ 10 KES (got ${validated.amount} which rounds to ${amount}).`,
     })
   }
 
   // ── Validate required string fields ────────────────────────────────────────
-  if (!request.partyA?.trim()) {
+  if (!validated.partyA?.trim()) {
     throw createError({
       code: 'VALIDATION_ERROR',
       message: 'partyA is required — the sending organisation shortcode.',
     })
   }
 
-  if (!request.partyB?.trim()) {
+  if (!validated.partyB?.trim()) {
     throw createError({
       code: 'VALIDATION_ERROR',
       message: 'partyB is required — the receiving customer MSISDN (2547XXXXXXXX).',
     })
   }
 
-  if (!request.remarks?.trim()) {
+  if (!validated.remarks?.trim()) {
     throw createError({
       code: 'VALIDATION_ERROR',
       message: 'remarks is required (2–100 characters).',
     })
   }
 
-  if (!request.resultUrl?.trim()) {
+  if (!validated.resultUrl?.trim()) {
     throw createError({
       code: 'VALIDATION_ERROR',
       message: 'resultUrl is required — Safaricom POSTs the async result here.',
     })
   }
 
-  if (!request.queueTimeOutUrl?.trim()) {
+  if (!validated.queueTimeOutUrl?.trim()) {
     throw createError({
       code: 'VALIDATION_ERROR',
       message: 'queueTimeOutUrl is required — Safaricom calls this on request timeout.',
@@ -94,31 +98,34 @@ export async function initiateB2CDisbursement(
 
   // ── Build payload ───────────────────────────────────────────────────────────
   const payload: Record<string, unknown> = {
-    OriginatorConversationID: request.originatorConversationId,
+    OriginatorConversationID: originatorConversationId,
     InitiatorName: initiatorName,
     SecurityCredential: securityCredential,
-    CommandID: request.commandId,
+    CommandID: validated.commandId,
     Amount: amount,
-    PartyA: String(request.partyA),
-    PartyB: String(request.partyB),
-    Remarks: request.remarks,
-    QueueTimeOutURL: request.queueTimeOutUrl,
-    ResultURL: request.resultUrl,
+    PartyA: String(validated.partyA),
+    PartyB: String(validated.partyB),
+    Remarks: validated.remarks,
+    QueueTimeOutURL: validated.queueTimeOutUrl,
+    ResultURL: validated.resultUrl,
   }
 
   // Occassion is optional (sic — Daraja typo preserved)
-  if (request.occasion?.trim()) {
-    payload['Occassion'] = request.occasion
+  if (validated.occasion?.trim()) {
+    payload['Occassion'] = validated.occasion
   }
 
   const { data } = await httpRequest<B2CDisbursementResponse>(
     `${baseUrl}${B2C_DISBURSEMENT_ENDPOINT}`,
-    {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${accessToken}` },
-      body: payload,
-    },
+    withDarajaHttp(
+      {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${accessToken}` },
+        body: payload,
+      },
+      http,
+    ),
   )
 
-  return data
+  return parseWithSchema(B2CDisbursementResponseSchema, data, 'B2C Disbursement response')
 }

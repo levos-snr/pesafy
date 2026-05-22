@@ -1,7 +1,8 @@
 // src/mpesa/tax-remittance/remit-tax.ts
 
-import { createError } from '../../utils/errors'
-import { httpRequest } from '../../utils/http'
+import { parseWithSchema } from '../../core/validation/zod-error'
+import { TaxRemittanceRequestSchema, TaxRemittanceResponseSchema } from '../../schemas/async-apis'
+import { httpRequest, type DarajaHttpOptions, withDarajaHttp } from '../../utils/http'
 import type { TaxRemittanceRequest, TaxRemittanceResponse } from './types'
 
 /** KRA's M-PESA shortcode — the only allowed PartyB for tax remittance */
@@ -43,45 +44,10 @@ export async function remitTax(
   securityCredential: string,
   initiatorName: string,
   request: TaxRemittanceRequest,
+  http?: DarajaHttpOptions,
 ): Promise<TaxRemittanceResponse> {
-  // ── Validation ──────────────────────────────────────────────────────────────
-
-  const amount = Math.round(request.amount)
-  if (!Number.isFinite(amount) || amount < 1) {
-    throw createError({
-      code: 'VALIDATION_ERROR',
-      message: `amount must be a whole number ≥ 1 (got ${request.amount} which rounds to ${amount}).`,
-    })
-  }
-
-  if (!request.partyA?.trim()) {
-    throw createError({
-      code: 'VALIDATION_ERROR',
-      message: 'partyA is required — your M-PESA business shortcode from which tax is deducted.',
-    })
-  }
-
-  if (!request.accountReference?.trim()) {
-    throw createError({
-      code: 'VALIDATION_ERROR',
-      message:
-        'accountReference is required — the Payment Registration Number (PRN) issued by KRA.',
-    })
-  }
-
-  if (!request.resultUrl?.trim()) {
-    throw createError({
-      code: 'VALIDATION_ERROR',
-      message: 'resultUrl is required — Safaricom POSTs the tax remittance result here.',
-    })
-  }
-
-  if (!request.queueTimeOutUrl?.trim()) {
-    throw createError({
-      code: 'VALIDATION_ERROR',
-      message: 'queueTimeOutUrl is required — Safaricom calls this on request timeout.',
-    })
-  }
+  const validated = parseWithSchema(TaxRemittanceRequestSchema, request, 'Tax Remittance request')
+  const amount = Math.round(validated.amount)
 
   // ── Build payload matching Daraja spec exactly ──────────────────────────────
   //
@@ -98,19 +64,29 @@ export async function remitTax(
     SenderIdentifierType: '4',
     RecieverIdentifierType: '4',
     Amount: String(amount),
-    PartyA: String(request.partyA),
-    PartyB: request.partyB ?? KRA_SHORTCODE,
-    AccountReference: request.accountReference,
-    Remarks: request.remarks ?? 'Tax Remittance',
-    QueueTimeOutURL: request.queueTimeOutUrl,
-    ResultURL: request.resultUrl,
+    PartyA: String(validated.partyA),
+    PartyB: validated.partyB ?? KRA_SHORTCODE,
+    AccountReference: validated.accountReference,
+    Remarks: validated.remarks ?? 'Tax Remittance',
+    QueueTimeOutURL: validated.queueTimeOutUrl,
+    ResultURL: validated.resultUrl,
   }
 
-  const { data } = await httpRequest<TaxRemittanceResponse>(`${baseUrl}/mpesa/b2b/v1/remittax`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${accessToken}` },
-    body: payload,
-  })
+  const { data } = await httpRequest<TaxRemittanceResponse>(
+    `${baseUrl}/mpesa/b2b/v1/remittax`,
+    withDarajaHttp(
+      {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${accessToken}` },
+        body: payload,
+      },
+      http,
+    ),
+  )
 
-  return data
+  return parseWithSchema(
+    TaxRemittanceResponseSchema,
+    data,
+    'Tax Remittance response',
+  ) as TaxRemittanceResponse
 }
