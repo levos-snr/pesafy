@@ -1,3 +1,3 @@
-export * from './daraja-fixtures'
-export * from './mpesa-config'
-export * from './mock-http'
+export * from './daraja-fixtures.ts'
+export * from './mpesa-config.ts'
+export * from './mock-http.ts'
