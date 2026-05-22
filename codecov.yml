@@ -1,4 +1,6 @@
 codecov:
+  # Token is read from the CODECOV_TOKEN GitHub Actions secret — never hardcode it here.
+  # See: https://docs.codecov.com/docs/quick-start
   notify:
     after_n_builds: 1 # only Node 24 uploads, so wait for just 1
 coverage:
@@ -9,14 +11,14 @@ coverage:
     project:
       default:
         target: 80%
-        threshold: 2%
+        threshold: 2% # allow a 2% dip before marking red
     patch:
       default:
         target: 75%
 comment:
   layout: "reach,diff,flags,files"
   behavior: default
-  require_changes: true
+  require_changes: true # only comment when coverage changes
 ignore:
   - "src/components/**"
   - "**/*.d.ts"
