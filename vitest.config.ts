@@ -2,7 +2,7 @@ import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
   test: {
-    include: ['__tests__/**/*.{test,spec}.{ts,tsx}', 'src/**/*.{test,spec}.{ts,tsx}'],
+    include: ['src/**/*.test.ts', 'tests/**/*.test.ts'],
     exclude: ['node_modules', 'dist'],
     environment: 'node',
     pool: 'threads',
@@ -33,8 +33,9 @@ export default defineConfig({
         '**/types/**',
         'src/components/**',
         'src/schemas/**',
-        'src/adapters/**',
-        'src/cli/**',
+        // Dispatcher and monolithic command table — covered via src/cli/commands/*.test.ts
+        'src/cli/index.ts',
+        'src/cli/legacy-commands.ts',
       ],
     },
   },

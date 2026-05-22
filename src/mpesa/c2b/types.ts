@@ -109,8 +109,8 @@ export const C2B_VALIDATION_RESULT_CODES = {
  * {
  *   "ShortCode":        "601426",
  *   "ResponseType":     "Completed",
- *   "ConfirmationURL":  "https://yourdomain.com/confirm",
- *   "ValidationURL":    "https://yourdomain.com/validate"
+ *   "ConfirmationURL":  "https://example.com/confirm",
+ *   "ValidationURL":    "https://example.com/validate"
  * }
  */
 export interface C2BRegisterUrlRequest {

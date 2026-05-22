@@ -28,7 +28,10 @@ export async function loadFastifyAdapter() {
 
 // ── Re-export config types so consumers don't need framework-specific imports ──
 
-export type { MpesaExpressConfig, StkSuccessPayload, StkFailurePayload } from './express.js'
+export type { MpesaAdapterConfig, StkSuccessPayload, StkFailurePayload } from './shared/types.js'
+export type { MpesaExpressConfig } from './express.js'
 export type { MpesaFastifyConfig } from './fastify.js'
 export type { MpesaHonoConfig } from './hono.js'
 export type { MpesaNextConfig, MpesaHandlers } from './nextjs.js'
+export { ROUTE_DEFINITIONS, getRoutePaths } from './shared/route-definitions.js'
+export type { RouteOperationId } from './shared/route-definitions.js'

@@ -28,7 +28,7 @@ createMpesaExpressRouter(router, {
   environment: 'sandbox',
   lipaNaMpesaShortCode: process.env.MPESA_SHORTCODE!,
   lipaNaMpesaPassKey: process.env.MPESA_PASSKEY!,
-  callbackUrl: 'https://yourdomain.com/api/mpesa/express/callback',
+  callbackUrl: 'https://example.com/api/mpesa/express/callback',
   skipIPCheck: true, // local dev only — never true in production
 })
 
@@ -152,8 +152,8 @@ background.
 createMpesaExpressRouter(router, {
   // ...
   c2bShortCode: '600977',
-  c2bConfirmationUrl: 'https://yourdomain.com/api/mpesa/c2b/confirmation',
-  c2bValidationUrl: 'https://yourdomain.com/api/mpesa/c2b/validation',
+  c2bConfirmationUrl: 'https://example.com/api/mpesa/c2b/confirmation',
+  c2bValidationUrl: 'https://example.com/api/mpesa/c2b/validation',
   c2bResponseType: 'Completed',
 
   onC2BValidation: async (payload) => {
@@ -205,8 +205,8 @@ createMpesaExpressRouter(router, {
   initiatorPassword: process.env.MPESA_INITIATOR_PASSWORD!,
   certificatePath: './SandboxCertificate.cer',
   b2cPartyA: process.env.MPESA_SHORTCODE!,
-  b2cResultUrl: 'https://yourdomain.com/api/mpesa/b2c/result',
-  b2cQueueTimeOutUrl: 'https://yourdomain.com/api/mpesa/b2c/timeout',
+  b2cResultUrl: 'https://example.com/api/mpesa/b2c/result',
+  b2cQueueTimeOutUrl: 'https://example.com/api/mpesa/b2c/timeout',
 
   onB2CResult: async (result) => {
     if (isB2CSuccess(result)) {
@@ -239,7 +239,7 @@ Content-Type: application/json
 createMpesaExpressRouter(router, {
   // ...
   b2bReceiverShortCode: process.env.MPESA_B2B_RECEIVER!,
-  b2bCallbackUrl: 'https://yourdomain.com/api/mpesa/b2b/callback',
+  b2bCallbackUrl: 'https://example.com/api/mpesa/b2b/callback',
 
   onB2BCheckoutCallback: async (callback) => {
     await db.b2b.record(callback)
@@ -269,8 +269,8 @@ createMpesaExpressRouter(router, {
   initiatorPassword: process.env.MPESA_INITIATOR_PASSWORD!,
   certificatePath: './SandboxCertificate.cer',
   taxPartyA: process.env.MPESA_SHORTCODE!,
-  taxResultUrl: 'https://yourdomain.com/api/mpesa/tax/result',
-  taxQueueTimeOutUrl: 'https://yourdomain.com/api/mpesa/tax/timeout',
+  taxResultUrl: 'https://example.com/api/mpesa/tax/result',
+  taxQueueTimeOutUrl: 'https://example.com/api/mpesa/tax/timeout',
 
   onTaxRemittanceResult: async (result) => {
     await db.tax.record(result)
@@ -347,10 +347,10 @@ MPESA_CONSUMER_SECRET=...
 MPESA_ENVIRONMENT=sandbox
 MPESA_SHORTCODE=174379
 MPESA_PASSKEY=bfb279...
-MPESA_CALLBACK_URL=https://yourdomain.com/api/mpesa/express/callback
+MPESA_CALLBACK_URL=https://example.com/api/mpesa/express/callback
 MPESA_INITIATOR_NAME=testapi
 MPESA_INITIATOR_PASSWORD=Safaricom123!
 MPESA_CERTIFICATE_PATH=./SandboxCertificate.cer
-MPESA_RESULT_URL=https://yourdomain.com/api/mpesa/result
-MPESA_QUEUE_TIMEOUT_URL=https://yourdomain.com/api/mpesa/timeout
+MPESA_RESULT_URL=https://example.com/api/mpesa/result
+MPESA_QUEUE_TIMEOUT_URL=https://example.com/api/mpesa/timeout
 ```

@@ -73,7 +73,7 @@ const mpesa = new Mpesa({
 const response = await mpesa.stkPush({
   amount: 100,
   phoneNumber: '0712345678',
-  callbackUrl: 'https://yourdomain.com/api/mpesa/callback',
+  callbackUrl: 'https://example.com/api/mpesa/callback',
   accountReference: 'INV-001',
   transactionDesc: 'Payment',
 })
@@ -114,8 +114,20 @@ npx pesafy balance --shortcode 600000 --identifier-type 4
 npx pesafy reversal <txId>                        Initiate a transaction reversal
 npx pesafy register-c2b-urls                      Register C2B Confirmation + Validation URLs
 npx pesafy simulate-c2b                           Simulate a C2B payment (sandbox only)
+npx pesafy tx-status <txId>                       Query transaction status (async)
+npx pesafy b2c-payment                            Initiate B2C payment (async)
+npx pesafy b2c-disburse                           Initiate B2C disbursement (async)
+npx pesafy b2b-checkout                           Initiate B2B Express checkout
+npx pesafy tax-remit                              Initiate tax remittance (async)
+npx pesafy qr-generate                            Generate a dynamic M-PESA QR code
+npx pesafy bills <subcommand>                     Bill Manager (opt-in, invoice, reconcile)
 npx pesafy version                                Print library version
 npx pesafy help                                   Show help
+
+# Global flags (any command)
+npx pesafy --json token                           Machine-readable output
+npx pesafy --env-file .env.staging stk-push       Load env from a custom file
+npx pesafy --env production doctor                Override MPESA_ENVIRONMENT for one run
 ```
 
 ### Environment variables read by the CLI
@@ -175,7 +187,7 @@ Prompts the customer to enter their M-PESA PIN on their phone.
 const push = await mpesa.stkPush({
   amount: 100, // KES — whole numbers only (1–250 000)
   phoneNumber: '0712345678', // any common Kenyan format
-  callbackUrl: 'https://yourdomain.com/api/mpesa/callback',
+  callbackUrl: 'https://example.com/api/mpesa/callback',
   accountReference: 'INV-001', // max 12 chars
   transactionDesc: 'Subscription', // max 13 chars
   transactionType: 'CustomerPayBillOnline', // default; or "CustomerBuyGoodsOnline"
@@ -197,7 +209,7 @@ if (status.ResultCode === 0) {
 const result = await mpesa.stkPushSafe({
   amount: 100,
   phoneNumber: '0712345678',
-  callbackUrl: 'https://yourdomain.com/api/mpesa/callback',
+  callbackUrl: 'https://example.com/api/mpesa/callback',
   accountReference: 'INV-001',
   transactionDesc: 'Payment',
 })
@@ -249,8 +261,8 @@ Register your Paybill or Till to receive M-PESA payments.
 await mpesa.registerC2BUrls({
   shortCode: '600984',
   responseType: 'Completed', // "Completed" | "Cancelled" (sentence-case required)
-  confirmationUrl: 'https://yourdomain.com/api/mpesa/c2b/confirmation',
-  validationUrl: 'https://yourdomain.com/api/mpesa/c2b/validation',
+  confirmationUrl: 'https://example.com/api/mpesa/c2b/confirmation',
+  validationUrl: 'https://example.com/api/mpesa/c2b/validation',
   apiVersion: 'v2', // default
 })
 
@@ -335,8 +347,8 @@ const ack = await mpesa.b2cPayment({
   partyA: '600979', // sender MMF shortcode (or set b2cPartyA in config)
   partyB: '600000', // target B2C shortcode
   accountReference: 'BATCH-2024-01',
-  resultUrl: 'https://yourdomain.com/api/mpesa/b2c/result',
-  queueTimeOutUrl: 'https://yourdomain.com/api/mpesa/b2c/timeout',
+  resultUrl: 'https://example.com/api/mpesa/b2c/result',
+  queueTimeOutUrl: 'https://example.com/api/mpesa/b2c/timeout',
   remarks: 'Monthly top-up',
 })
 ```
@@ -391,8 +403,8 @@ const ack = await mpesa.b2cDisbursement({
   partyA: '600979', // sender shortcode
   partyB: '254712345678', // recipient MSISDN (2547XXXXXXXX)
   remarks: 'January salary', // required, 2–100 chars
-  resultUrl: 'https://yourdomain.com/api/mpesa/b2c/disburse/result',
-  queueTimeOutUrl: 'https://yourdomain.com/api/mpesa/b2c/disburse/timeout',
+  resultUrl: 'https://example.com/api/mpesa/b2c/disburse/result',
+  queueTimeOutUrl: 'https://example.com/api/mpesa/b2c/disburse/timeout',
   occasion: 'Payroll Jan 2024', // optional
 })
 ```
@@ -452,7 +464,7 @@ const ack = await mpesa.b2bExpressCheckout({
   receiverShortCode: '000002', // vendor Paybill (credit party)
   amount: 5000,
   paymentRef: 'INV-001',
-  callbackUrl: 'https://yourdomain.com/api/mpesa/b2b/callback',
+  callbackUrl: 'https://example.com/api/mpesa/b2b/callback',
   partnerName: 'Acme Supplies', // shown in merchant's USSD prompt
   requestRefId: 'unique-uuid', // auto-generated UUID if omitted
 })
@@ -520,8 +532,8 @@ const ack = await mpesa.b2bPayBill({
   partyA: '600979', // your shortcode (debit)
   partyB: '000000', // destination Paybill (credit)
   accountReference: 'ACC-353353', // max 13 chars
-  resultUrl: 'https://yourdomain.com/api/mpesa/b2b/paybill/result',
-  queueTimeOutUrl: 'https://yourdomain.com/api/mpesa/b2b/paybill/timeout',
+  resultUrl: 'https://example.com/api/mpesa/b2b/paybill/result',
+  queueTimeOutUrl: 'https://example.com/api/mpesa/b2b/paybill/timeout',
   remarks: 'Supplier payment',
   requester: '254712345678', // optional — consumer MSISDN on whose behalf
   occasion: 'Q1 Invoice', // optional
@@ -572,8 +584,8 @@ const ack = await mpesa.b2bBuyGoods({
   partyA: '600979', // your shortcode (debit)
   partyB: '000000', // destination till / merchant store
   accountReference: 'PO-19008', // max 13 chars
-  resultUrl: 'https://yourdomain.com/api/mpesa/b2b/buygoods/result',
-  queueTimeOutUrl: 'https://yourdomain.com/api/mpesa/b2b/buygoods/timeout',
+  resultUrl: 'https://example.com/api/mpesa/b2b/buygoods/result',
+  queueTimeOutUrl: 'https://example.com/api/mpesa/b2b/buygoods/timeout',
   remarks: 'Stock purchase',
   requester: '254712345678', // optional
 })
@@ -638,8 +650,8 @@ POSTed to your `resultUrl`.
 await mpesa.accountBalance({
   partyA:         '174379',
   identifierType: '4', // "1"=MSISDN, "2"=Till, "4"=ShortCode (most common)
-  resultUrl:      'https://yourdomain.com/api/mpesa/balance/result',
-  queueTimeOutUrl:'https://yourdomain.com/api/mpesa/balance/timeout',
+  resultUrl:      'https://example.com/api/mpesa/balance/result',
+  queueTimeOutUrl:'https://example.com/api/mpesa/balance/timeout',
   remarks:        'Balance check',
 })
 
@@ -692,8 +704,8 @@ await mpesa.transactionStatus({
   // OR: originalConversationId: '7071-4170-...'  ← when no receipt is available
   partyA: '174379',
   identifierType: '4', // "1"=MSISDN, "2"=Till, "4"=ShortCode
-  resultUrl: 'https://yourdomain.com/api/mpesa/tx/result',
-  queueTimeOutUrl: 'https://yourdomain.com/api/mpesa/tx/timeout',
+  resultUrl: 'https://example.com/api/mpesa/tx/result',
+  queueTimeOutUrl: 'https://example.com/api/mpesa/tx/timeout',
   remarks: 'Check payment status',
 })
 ```
@@ -745,8 +757,8 @@ await mpesa.reverseTransaction({
   transactionId: 'OEI2AK4XXXX', // M-PESA receipt of the transaction to reverse
   receiverParty: '174379', // your shortcode
   amount: 500, // must equal the original amount
-  resultUrl: 'https://yourdomain.com/api/mpesa/reversal/result',
-  queueTimeOutUrl: 'https://yourdomain.com/api/mpesa/reversal/timeout',
+  resultUrl: 'https://example.com/api/mpesa/reversal/result',
+  queueTimeOutUrl: 'https://example.com/api/mpesa/reversal/timeout',
   remarks: 'Erroneous charge', // 2–100 chars
 })
 ```
@@ -817,8 +829,8 @@ await mpesa.remitTax({
   amount: 5_000,
   partyA: '888880', // your business shortcode
   accountReference: 'PRN1234XN', // KRA Payment Registration Number (PRN)
-  resultUrl: 'https://yourdomain.com/api/mpesa/tax/result',
-  queueTimeOutUrl: 'https://yourdomain.com/api/mpesa/tax/timeout',
+  resultUrl: 'https://example.com/api/mpesa/tax/result',
+  queueTimeOutUrl: 'https://example.com/api/mpesa/tax/timeout',
   remarks: 'Monthly PAYE',
 })
 ```
@@ -898,7 +910,7 @@ await mpesa.billManagerOptIn({
   officialContact: '0700000000',
   sendReminders: '1', // "1" enable | "0" disable (7-, 3-day, due-date reminders)
   logo: 'https://cdn.company.com/logo.jpg', // optional JPEG/JPG
-  callbackUrl: 'https://yourdomain.com/api/mpesa/bills/callback',
+  callbackUrl: 'https://example.com/api/mpesa/bills/callback',
 })
 
 // 2. Update opt-in details
@@ -907,7 +919,7 @@ await mpesa.updateOptIn({
   email: 'new@company.com',
   officialContact: '0700000001',
   sendReminders: '1',
-  callbackUrl: 'https://yourdomain.com/api/mpesa/bills/callback',
+  callbackUrl: 'https://example.com/api/mpesa/bills/callback',
 })
 
 // 3. Send a single invoice
@@ -1070,7 +1082,7 @@ createMpesaExpressRouter(router, {
   // STK Push
   lipaNaMpesaShortCode: '174379',
   lipaNaMpesaPassKey: process.env.MPESA_PASSKEY!,
-  callbackUrl: 'https://yourdomain.com/api/mpesa/express/callback',
+  callbackUrl: 'https://example.com/api/mpesa/express/callback',
 
   // Initiator (B2C, Tax, Reversal, Balance)
   initiatorName: 'testapi',
@@ -1078,13 +1090,13 @@ createMpesaExpressRouter(router, {
   certificatePath: './SandboxCertificate.cer',
 
   // Transaction Status
-  resultUrl: 'https://yourdomain.com/api/mpesa/transaction-status/result',
-  queueTimeOutUrl: 'https://yourdomain.com/api/mpesa/timeout',
+  resultUrl: 'https://example.com/api/mpesa/transaction-status/result',
+  queueTimeOutUrl: 'https://example.com/api/mpesa/timeout',
 
   // C2B
   c2bShortCode: '600984',
-  c2bConfirmationUrl: 'https://yourdomain.com/api/mpesa/c2b/confirmation',
-  c2bValidationUrl: 'https://yourdomain.com/api/mpesa/c2b/validation',
+  c2bConfirmationUrl: 'https://example.com/api/mpesa/c2b/confirmation',
+  c2bValidationUrl: 'https://example.com/api/mpesa/c2b/validation',
   c2bResponseType: 'Completed',
   c2bApiVersion: 'v2',
   onC2BValidation: async (payload) => {
@@ -1101,23 +1113,23 @@ createMpesaExpressRouter(router, {
 
   // Tax Remittance
   taxPartyA: '888880',
-  taxResultUrl: 'https://yourdomain.com/api/mpesa/tax/result',
-  taxQueueTimeOutUrl: 'https://yourdomain.com/api/mpesa/tax/timeout',
+  taxResultUrl: 'https://example.com/api/mpesa/tax/result',
+  taxQueueTimeOutUrl: 'https://example.com/api/mpesa/tax/timeout',
   onTaxRemittanceResult: async (result) => {
     console.log('Tax result:', result.Result.ResultCode)
   },
 
   // B2B Express Checkout
   b2bReceiverShortCode: '000002',
-  b2bCallbackUrl: 'https://yourdomain.com/api/mpesa/b2b/callback',
+  b2bCallbackUrl: 'https://example.com/api/mpesa/b2b/callback',
   onB2BCheckoutCallback: async (callback) => {
     console.log('B2B callback:', callback.resultCode)
   },
 
   // B2C Account Top Up
   b2cPartyA: '600979',
-  b2cResultUrl: 'https://yourdomain.com/api/mpesa/b2c/result',
-  b2cQueueTimeOutUrl: 'https://yourdomain.com/api/mpesa/b2c/timeout',
+  b2cResultUrl: 'https://example.com/api/mpesa/b2c/result',
+  b2cQueueTimeOutUrl: 'https://example.com/api/mpesa/b2c/timeout',
   onB2CResult: async (result) => {
     console.log('B2C result:', result.Result.ResultCode)
   },
@@ -1167,9 +1179,9 @@ createMpesaHonoRouter(app, {
   environment: 'sandbox',
   lipaNaMpesaShortCode: '174379',
   lipaNaMpesaPassKey: process.env.MPESA_PASSKEY!,
-  callbackUrl: 'https://yourdomain.com/mpesa/express/callback',
-  resultUrl: 'https://yourdomain.com/mpesa/result',
-  queueTimeOutUrl: 'https://yourdomain.com/mpesa/timeout',
+  callbackUrl: 'https://example.com/mpesa/express/callback',
+  resultUrl: 'https://example.com/mpesa/result',
+  queueTimeOutUrl: 'https://example.com/mpesa/timeout',
 
   onStkSuccess: async ({ receiptNumber, amount, phone }) => {
     await db.payments.create({ receiptNumber, amount, phone })
@@ -1298,9 +1310,9 @@ await registerMpesaRoutes(app, {
   environment: 'sandbox',
   lipaNaMpesaShortCode: '174379',
   lipaNaMpesaPassKey: process.env.MPESA_PASSKEY!,
-  callbackUrl: 'https://yourdomain.com/mpesa/callback',
-  resultUrl: 'https://yourdomain.com/mpesa/result',
-  queueTimeOutUrl: 'https://yourdomain.com/mpesa/timeout',
+  callbackUrl: 'https://example.com/mpesa/callback',
+  resultUrl: 'https://example.com/mpesa/result',
+  queueTimeOutUrl: 'https://example.com/mpesa/timeout',
   skipIPCheck: true,
   onStkSuccess: async ({ receiptNumber, amount, phone }) => {
     app.log.info({ receiptNumber, amount, phone }, 'Payment received')
@@ -1503,6 +1515,16 @@ console.log(mpesa.environment) // "sandbox" | "production"
 3. Commit your changes: `git commit -m '✨ Add my feature'`
 4. Push: `git push origin feat/my-feature`
 5. Open a Pull Request
+
+---
+
+## Security
+
+- [SECURITY.md](SECURITY.md) — supported versions and vulnerability reporting
+- [Supply chain & scanners](https://pesafy.vercel.app/guide/supply-chain) — why
+  Socket/Snyk may flag network URLs, Safaricom IPs, and the CLI
+- Releases are built with npm **provenance**; verify with `pnpm pack --dry-run`
+  before publishing
 
 ---
 

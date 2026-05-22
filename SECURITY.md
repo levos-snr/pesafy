@@ -2,10 +2,10 @@
 
 ## Supported Versions
 
-| Version | Supported |
-| ------- | --------- |
-| 0.5.x   | ✅        |
-| < 0.5   | ❌        |
+| Version | Supported       |
+| ------- | --------------- |
+| 0.0.x   | ✅ Latest patch |
+| < 0.0.2 | ❌              |
 
 ## Reporting a Vulnerability
 
@@ -42,6 +42,23 @@ The following are **out of scope**:
 - The Safaricom Daraja API itself — report those to
   [Safaricom](https://developer.safaricom.co.ke)
 - Your own application code that _uses_ pesafy
+
+## Supply chain scanners (Socket, Snyk, etc.)
+
+`pesafy` is an M-PESA SDK: it must call Safaricom over the network and ship
+documented webhook IP allowlists. Security tools often flag these as “URL
+strings” or “network access” — that is expected.
+
+See
+[Supply chain and security scanners](https://pesafy.vercel.app/guide/supply-chain)
+for a full breakdown of intentional behaviors vs. dev-only dependency noise.
+
+## Maintainer trust
+
+- Releases are published from GitHub Actions with **npm provenance**
+- npm publishing uses **2FA**; minimize npm collaborators with publish access
+- Version bumps use [Changesets](https://github.com/changesets/changesets) with
+  CI gates (lint, tests, audit, `publint`, `npm pack --dry-run`)
 
 ## Disclosure Policy
 

@@ -1,5 +1,36 @@
 # pesafy
 
+## 0.1.0
+
+### Minor Changes
+
+- Restructure tests, shared adapter routes, and production CLI.
+  - Co-locate unit tests under `src/**/*.test.ts`; remove flat `__tests__/`
+    mega-suites
+  - Extract shared adapter handlers (`src/adapters/shared/`) with parity CI
+    check
+  - Modular CLI with new commands: tx-status, b2c-payment, b2c-disburse,
+    b2b-checkout, tax-remit, qr-generate, bills
+  - Global CLI flags: `--json`, `--env-file`, `--env`
+  - Update adapter and testing documentation
+
+## 0.0.3
+
+### Patch Changes
+
+- Production hardening for supply chain and Socket scanner transparency.
+  - Patch dev transitive CVEs (`fast-uri` >= 3.1.2, `@ungap/structured-clone` >=
+    1.3.1)
+  - Publish unminified `dist/` with source maps; static ESM imports in adapters
+    (no dynamic `require`)
+  - Replace placeholder domains with `example.com` / `example.org` in published
+    docs and CLI defaults
+  - Remove `prepare` lifecycle script from npm consumers; document
+    `pnpm exec simple-git-hooks` for contributors
+  - CI: `pnpm audit`, `publint`, `npm pack --dry-run`; Dependabot for npm
+  - Add supply-chain security documentation and fix SECURITY.md supported
+    versions
+
 ## 0.0.2
 
 ### Patch Changes

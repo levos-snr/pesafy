@@ -1,62 +1,61 @@
 # Framework Adapters
 
-pesafy ships drop-in adapters for the most popular Node.js frameworks. Mount all
-M-PESA webhook routes with a single function call — no manual route wiring
-needed.
+pesafy ships drop-in adapters for Express, Hono, Fastify, and Next.js. All four
+expose the **same 30 REST routes** via shared handlers in
+`src/adapters/shared/`.
 
 ## Available adapters
 
-| Adapter            | Import path               | Mount function             |
-| ------------------ | ------------------------- | -------------------------- |
-| Express            | `pesafy/adapters/express` | `createMpesaExpressRouter` |
-| Hono               | `pesafy/adapters/hono`    | `createMpesaHonoRouter`    |
-| Next.js App Router | `pesafy/adapters/nextjs`  | `createMpesaNextHandlers`  |
-| Fastify            | `pesafy/adapters/fastify` | `registerMpesaRoutes`      |
+| Adapter            | Import path               | Primary mount function | Alias                      |
+| ------------------ | ------------------------- | ---------------------- | -------------------------- |
+| Express            | `pesafy/adapters/express` | `createMpesaRouter`    | `createMpesaExpressRouter` |
+| Hono               | `pesafy/adapters/hono`    | `createMpesaHono`      | `createMpesaHonoRouter`    |
+| Next.js App Router | `pesafy/adapters/nextjs`  | `createMpesaHandlers`  | `createMpesaNextHandlers`  |
+| Fastify            | `pesafy/adapters/fastify` | `registerMpesaPlugin`  | —                          |
 
-## Quick example
+## Quick example (Express)
 
 ```ts
 import express from 'express'
-import { createMpesaExpressRouter } from 'pesafy/adapters/express'
+import { createMpesaRouter } from 'pesafy/adapters/express'
 
 const app = express()
 app.use(express.json())
-
-const router = express.Router()
-
-createMpesaExpressRouter(router, {
-  consumerKey: process.env.MPESA_CONSUMER_KEY!,
-  consumerSecret: process.env.MPESA_CONSUMER_SECRET!,
-  environment: 'sandbox',
-  lipaNaMpesaShortCode: process.env.MPESA_SHORTCODE!,
-  lipaNaMpesaPassKey: process.env.MPESA_PASSKEY!,
-  callbackUrl: 'https://yourdomain.com/api/mpesa/express/callback',
-})
-
-app.use('/api', router)
+app.use(
+  '/api',
+  createMpesaRouter({
+    consumerKey: process.env.MPESA_CONSUMER_KEY!,
+    consumerSecret: process.env.MPESA_CONSUMER_SECRET!,
+    environment: 'sandbox',
+    lipaNaMpesaShortCode: process.env.MPESA_SHORTCODE!,
+    lipaNaMpesaPassKey: process.env.MPESA_PASSKEY!,
+    callbackUrl: 'https://example.com/api/mpesa/stk/callback',
+  }),
+)
 app.listen(3000)
 ```
 
-## Feature coverage by adapter
+## Feature coverage (all adapters)
 
-| Feature              | Express | Hono | Fastify | Next.js |
-| -------------------- | :-----: | :--: | :-----: | :-----: |
-| STK Push             |   ✅    |  ✅  |   ✅    |   ✅    |
-| STK Query            |   ✅    |  ✅  |   ✅    |   ✅    |
-| STK Callback hooks   |   ✅    |  ✅  |   ✅    |   ✅    |
-| C2B (register / sim) |   ✅    |  ❌  |   ❌    |   ❌    |
-| C2B Validation hook  |   ✅    |  ❌  |   ❌    |   ❌    |
-| B2C Payments         |   ✅    |  ❌  |   ❌    |   ❌    |
-| B2B Express Checkout |   ✅    |  ❌  |   ❌    |   ❌    |
-| Tax Remittance (KRA) |   ✅    |  ❌  |   ❌    |   ❌    |
-| Account Balance      |   ❌    |  ✅  |   ✅    |   ✅    |
-| Transaction Reversal |   ❌    |  ✅  |   ✅    |   ❌    |
-| Transaction Status   |   ✅    |  ❌  |   ❌    |   ❌    |
-| IP Verification      |   ✅    |  ✅  |   ✅    |   ✅    |
+| Feature                 | Express | Hono | Fastify | Next.js |
+| ----------------------- | :-----: | :--: | :-----: | :-----: |
+| STK Push / Query        |   ✅    |  ✅  |   ✅    |   ✅    |
+| STK Callback + hooks    |   ✅    |  ✅  |   ✅    |   ✅    |
+| C2B register / simulate |   ✅    |  ✅  |   ✅    |   ✅    |
+| C2B validation/confirm  |   ✅    |  ✅  |   ✅    |   ✅    |
+| Account Balance         |   ✅    |  ✅  |   ✅    |   ✅    |
+| Transaction Reversal    |   ✅    |  ✅  |   ✅    |   ✅    |
+| Transaction Status      |   ✅    |  ✅  |   ✅    |   ✅    |
+| Tax Remittance          |   ✅    |  ✅  |   ✅    |   ✅    |
+| B2B Express Checkout    |   ✅    |  ✅  |   ✅    |   ✅    |
+| B2C / B2C Disbursement  |   ✅    |  ✅  |   ✅    |   ✅    |
+| Dynamic QR              |   ✅    |  ✅  |   ✅    |   ✅    |
+| Bill Manager            |   ✅    |  ✅  |   ✅    |   ✅    |
+| Webhook IP / HMAC       |   ✅    |  ✅  |   ✅    |   ✅    |
 
-> Use Express for full Daraja coverage. Use Hono for edge runtimes (Cloudflare
-> Workers, Bun, Deno). Use Fastify for high-throughput server workloads. Use
-> Next.js for App Router projects.
+Next.js also provides granular route handler factories (`createStkPushHandler`,
+etc.) plus a catch-all `createMpesaHandlers` for
+`app/api/mpesa/[[...route]]/route.ts`.
 
 ## Guides
 

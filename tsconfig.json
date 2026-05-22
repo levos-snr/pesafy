@@ -49,5 +49,13 @@
   },
 
   "include": ["src/**/*"],
-  "exclude": ["node_modules", "dist", "coverage", "tsdown.config.ts", "docs"]
+  "exclude": [
+    "node_modules",
+    "dist",
+    "coverage",
+    "tsdown.config.ts",
+    "docs",
+    "**/*.test.ts",
+    "tests"
+  ]
 }

@@ -25,7 +25,7 @@ export const POST = createStkPushHandler({
   environment: 'sandbox',
   lipaNaMpesaShortCode: process.env.MPESA_SHORTCODE!,
   lipaNaMpesaPassKey: process.env.MPESA_PASSKEY!,
-  callbackUrl: 'https://yourdomain.com/api/mpesa/callback',
+  callbackUrl: 'https://example.com/api/mpesa/callback',
 })
 ```
 
@@ -40,7 +40,7 @@ export const POST = createStkQueryHandler({
   environment: 'sandbox',
   lipaNaMpesaShortCode: process.env.MPESA_SHORTCODE!,
   lipaNaMpesaPassKey: process.env.MPESA_PASSKEY!,
-  callbackUrl: 'https://yourdomain.com/api/mpesa/callback',
+  callbackUrl: 'https://example.com/api/mpesa/callback',
 })
 ```
 
@@ -55,7 +55,7 @@ export const POST = createStkCallbackHandler({
   environment: 'sandbox',
   lipaNaMpesaShortCode: process.env.MPESA_SHORTCODE!,
   lipaNaMpesaPassKey: process.env.MPESA_PASSKEY!,
-  callbackUrl: 'https://yourdomain.com/api/mpesa/callback',
+  callbackUrl: 'https://example.com/api/mpesa/callback',
 
   onSuccess: async ({ receiptNumber, amount, phone }) => {
     await db.orders.markPaid({ receiptNumber, amount, phone })
@@ -80,9 +80,9 @@ export const POST = createAccountBalanceHandler({
   environment: 'sandbox',
   lipaNaMpesaShortCode: process.env.MPESA_SHORTCODE!,
   lipaNaMpesaPassKey: process.env.MPESA_PASSKEY!,
-  callbackUrl: 'https://yourdomain.com/api/mpesa/callback',
-  resultUrl: 'https://yourdomain.com/api/mpesa/balance/result',
-  queueTimeOutUrl: 'https://yourdomain.com/api/mpesa/timeout',
+  callbackUrl: 'https://example.com/api/mpesa/callback',
+  resultUrl: 'https://example.com/api/mpesa/balance/result',
+  queueTimeOutUrl: 'https://example.com/api/mpesa/timeout',
 })
 ```
 
@@ -97,7 +97,7 @@ export const POST = createAccountBalanceResultHandler({
   environment: 'sandbox',
   lipaNaMpesaShortCode: process.env.MPESA_SHORTCODE!,
   lipaNaMpesaPassKey: process.env.MPESA_PASSKEY!,
-  callbackUrl: 'https://yourdomain.com/api/mpesa/callback',
+  callbackUrl: 'https://example.com/api/mpesa/callback',
 
   onResult: async (body) => {
     console.log('Balance result:', body)
@@ -122,9 +122,9 @@ const handlers = createMpesaNextHandlers({
   environment: 'sandbox',
   lipaNaMpesaShortCode: process.env.MPESA_SHORTCODE!,
   lipaNaMpesaPassKey: process.env.MPESA_PASSKEY!,
-  callbackUrl: 'https://yourdomain.com/api/mpesa/callback',
-  resultUrl: 'https://yourdomain.com/api/mpesa/result',
-  queueTimeOutUrl: 'https://yourdomain.com/api/mpesa/timeout',
+  callbackUrl: 'https://example.com/api/mpesa/callback',
+  resultUrl: 'https://example.com/api/mpesa/result',
+  queueTimeOutUrl: 'https://example.com/api/mpesa/timeout',
 
   onSuccess: async ({ receiptNumber, amount, phone }) => {
     await db.orders.markPaid({ receiptNumber, amount, phone })
@@ -276,7 +276,7 @@ MPESA_CONSUMER_SECRET=...
 MPESA_ENVIRONMENT=sandbox
 MPESA_SHORTCODE=174379
 MPESA_PASSKEY=bfb279...
-MPESA_CALLBACK_URL=https://yourdomain.com/api/mpesa/callback
-MPESA_RESULT_URL=https://yourdomain.com/api/mpesa/result
-MPESA_QUEUE_TIMEOUT_URL=https://yourdomain.com/api/mpesa/timeout
+MPESA_CALLBACK_URL=https://example.com/api/mpesa/callback
+MPESA_RESULT_URL=https://example.com/api/mpesa/result
+MPESA_QUEUE_TIMEOUT_URL=https://example.com/api/mpesa/timeout
 ```
