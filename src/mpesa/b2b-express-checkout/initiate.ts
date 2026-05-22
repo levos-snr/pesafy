@@ -10,13 +10,14 @@ import {
   B2BExpressCheckoutRequestSchema,
   B2BExpressCheckoutResponseSchema,
 } from '../../schemas/b2b'
-import { httpRequest } from '../../utils/http'
+import { httpRequest, type DarajaHttpOptions, withDarajaHttp } from '../../utils/http'
 import type { B2BExpressCheckoutRequest, B2BExpressCheckoutResponse } from './types'
 
 export async function initiateB2BExpressCheckout(
   baseUrl: string,
   accessToken: string,
   request: B2BExpressCheckoutRequest,
+  http?: DarajaHttpOptions,
 ): Promise<B2BExpressCheckoutResponse> {
   const validated = parseWithSchema(
     B2BExpressCheckoutRequestSchema,
@@ -38,11 +39,14 @@ export async function initiateB2BExpressCheckout(
 
   const { data } = await httpRequest<B2BExpressCheckoutResponse>(
     `${baseUrl}/v1/ussdpush/get-msisdn`,
-    {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${accessToken}` },
-      body: payload,
-    },
+    withDarajaHttp(
+      {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${accessToken}` },
+        body: payload,
+      },
+      http,
+    ),
   )
 
   return parseWithSchema(B2BExpressCheckoutResponseSchema, data, 'B2B Express Checkout response')

@@ -66,9 +66,9 @@ import {
   extractPhoneNumber,
   extractTransactionId,
   isSuccessfulCallback,
-  verifyWebhookIP,
 } from '../mpesa/webhooks'
 import { PesafyError } from '../utils/errors'
+import { guardWebhookRequest } from './webhook-guard'
 
 // ── Config ─────────────────────────────────────────────────────────────────────
 
@@ -77,6 +77,9 @@ export interface MpesaNextConfig extends MpesaConfig {
   resultUrl?: string
   queueTimeoutUrl?: string
   skipIPCheck?: boolean
+  webhookSecret?: string
+  requireHMAC?: boolean
+  signatureHeader?: string
 
   balance?: { resultUrl?: string; queueTimeoutUrl?: string; partyA?: string }
   reversal?: { resultUrl?: string; queueTimeoutUrl?: string }
@@ -160,10 +163,13 @@ function fireHook(fn: (() => Promise<void>) | undefined, label: string): void {
   fn?.().catch((e) => console.error(`[pesafy/nextjs] ${label} hook error:`, e))
 }
 
-function ipAllowed(req: Request, config: MpesaNextConfig): boolean {
-  if (config.skipIPCheck) return true
-  const ip = getIP(req)
-  return !ip || verifyWebhookIP(ip)
+async function webhookGuard(req: Request, config: MpesaNextConfig, rawBody: string): Promise<void> {
+  await guardWebhookRequest(
+    getIP(req),
+    rawBody,
+    (name) => req.headers.get(name) ?? undefined,
+    config,
+  )
 }
 
 // ── Individual route handler factories ────────────────────────────────────────
@@ -244,11 +250,9 @@ export function createStkQueryHandler(config: MpesaNextConfig): RouteHandler {
  */
 export function createStkCallbackHandler(config: MpesaNextConfig): RouteHandler {
   return async (req) => {
-    if (!ipAllowed(req, config)) {
-      console.warn('[pesafy/nextjs] STK callback from unknown IP:', getIP(req))
-    }
-
-    const webhook = (await req.json()) as import('../mpesa/webhooks').StkPushWebhook
+    const rawBody = await req.text()
+    await webhookGuard(req, config, rawBody)
+    const webhook = JSON.parse(rawBody) as import('../mpesa/webhooks').StkPushWebhook
     const cb = webhook?.Body?.stkCallback
     if (!cb) return json({ ResultCode: 0, ResultDesc: 'Accepted' })
 
@@ -291,9 +295,9 @@ export function createStkCallbackHandler(config: MpesaNextConfig): RouteHandler 
  */
 export function createC2BValidationHandler(config: MpesaNextConfig): RouteHandler {
   return async (req) => {
-    if (!ipAllowed(req, config))
-      console.warn('[pesafy/nextjs] C2B validation unknown IP:', getIP(req))
-    const payload = (await req.json()) as C2BValidationPayload
+    const rawBody = await req.text()
+    await webhookGuard(req, config, rawBody)
+    const payload = JSON.parse(rawBody) as C2BValidationPayload
     const response = config.onC2BValidation
       ? await config.onC2BValidation(payload)
       : acceptC2BValidation()

@@ -13,7 +13,7 @@ export function formatSafaricomPhone(phone: string): string {
   else {
     throw new PesafyError({
       code: 'INVALID_PHONE',
-      message: `Cannot parse "${phone}". Use 07XXXXXXXX, 2547XXXXXXXX, or +2547XXXXXXXX.`,
+      message: `Cannot parse "${phone}". Use 07XXXXXXXX, 2547XXXXXXXX, 2541XXXXXXXX (Airtel), or +2547XXXXXXXX.`,
     })
   }
 

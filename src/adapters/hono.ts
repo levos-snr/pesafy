@@ -63,9 +63,9 @@ import {
   extractPhoneNumber,
   extractTransactionId,
   isSuccessfulCallback,
-  verifyWebhookIP,
 } from '../mpesa/webhooks'
 import { PesafyError } from '../utils/errors'
+import { guardWebhookRequest } from './webhook-guard'
 
 // ── Config ─────────────────────────────────────────────────────────────────────
 
@@ -74,6 +74,9 @@ export interface MpesaHonoConfig extends MpesaConfig {
   resultUrl?: string
   queueTimeoutUrl?: string
   skipIPCheck?: boolean
+  webhookSecret?: string
+  requireHMAC?: boolean
+  signatureHeader?: string
 
   balance?: { resultUrl?: string; queueTimeoutUrl?: string; partyA?: string }
   reversal?: { resultUrl?: string; queueTimeoutUrl?: string }
@@ -236,12 +239,9 @@ export function createMpesaHono(config: MpesaHonoConfig): Hono {
 
   // ── STK Callback ───────────────────────────────────────────────────────────
   app.post('/mpesa/stk/callback', async (c) => {
-    if (!config.skipIPCheck) {
-      const ip = getIP(c)
-      if (ip && !verifyWebhookIP(ip)) console.warn('[pesafy/hono] STK callback unknown IP:', ip)
-    }
-
-    const webhook = (await c.req.json()) as import('../mpesa/webhooks').StkPushWebhook
+    const rawBody = await c.req.text()
+    await guardWebhookRequest(getIP(c), rawBody, (name) => c.req.header(name), config)
+    const webhook = JSON.parse(rawBody) as import('../mpesa/webhooks').StkPushWebhook
     const cb = webhook?.Body?.stkCallback
     if (!cb) return c.json({ ResultCode: 0, ResultDesc: 'Accepted' })
 
@@ -346,11 +346,9 @@ export function createMpesaHono(config: MpesaHonoConfig): Hono {
 
   // ── C2B Validation webhook ─────────────────────────────────────────────────
   app.post('/mpesa/c2b/validation', async (c) => {
-    if (!config.skipIPCheck) {
-      const ip = getIP(c)
-      if (ip && !verifyWebhookIP(ip)) console.warn('[pesafy/hono] C2B validation unknown IP:', ip)
-    }
-    const payload = await c.req.json<C2BValidationPayload>()
+    const rawBody = await c.req.text()
+    await guardWebhookRequest(getIP(c), rawBody, (name) => c.req.header(name), config)
+    const payload = JSON.parse(rawBody) as C2BValidationPayload
     const response = config.onC2BValidation
       ? await config.onC2BValidation(payload)
       : acceptC2BValidation()

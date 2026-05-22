@@ -28,7 +28,7 @@ and secret:
 ```ts
 import { verifyWebhook } from 'pesafy'
 
-const result = verifyWebhook({
+const result = await verifyWebhook({
   requestIP: clientIp,
   secret: process.env.MPESA_WEBHOOK_SECRET,
   signature: req.headers['x-safaricom-signature'] as string,
@@ -74,9 +74,21 @@ import { SAFARICOM_IPS } from 'pesafy'
 // ]
 ```
 
+::: warning Trusted proxies Only trust `X-Forwarded-For` when your app sits
+behind a reverse proxy you control. Otherwise an attacker can spoof a Safaricom
+IP. Use the connection IP or a header your proxy sets (e.g. `CF-Connecting-IP`).
+:::
+
 ::: tip Local development Use `skipIPCheck: true` in your adapter config, or
 simply skip the `verifyWebhookIP` call during development. Never skip IP checks
 in production. :::
+
+::: info Multi-instance idempotency The default in-memory idempotency store is
+per process. For horizontal scaling, provide a custom `IdempotencyStore` (Redis,
+etc.) via `Mpesa` config. :::
+
+Framework adapters accept optional `webhookSecret`, `requireHMAC`, and
+`signatureHeader` and call `verifyWebhook` with the raw body on webhook routes.
 
 ## STK Push callback
 

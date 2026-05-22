@@ -10,7 +10,7 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('../src/utils/http', () => ({ httpRequest: vi.fn() }))
+vi.mock('../src/utils/http', () => ({ httpRequest: vi.fn(), withDarajaHttp: <T>(opts: T) => opts }))
 
 import { httpRequest } from '../src/utils/http'
 import { initiateB2CDisbursement } from '../src/mpesa/b2c-disbursement/payment'

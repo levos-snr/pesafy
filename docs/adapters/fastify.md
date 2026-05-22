@@ -9,6 +9,9 @@ instance. It covers STK Push, Account Balance, and Transaction Reversal.
 npm install pesafy fastify
 ```
 
+Peer dependency: **fastify >= 5.8.5** (security advisory GHSA; pesafy pins this
+via `pnpm.overrides` in development).
+
 ## Quick Start
 
 ```ts

@@ -9,7 +9,7 @@ import { generateOriginatorConversationId } from '../../core/idempotency'
 import { parseWithSchema } from '../../core/validation/zod-error'
 import { B2CDisbursementRequestSchema, B2CDisbursementResponseSchema } from '../../schemas/b2c'
 import { createError } from '../../utils/errors'
-import { httpRequest } from '../../utils/http'
+import { httpRequest, type DarajaHttpOptions, withDarajaHttp } from '../../utils/http'
 import type { B2CDisbursementRequest, B2CDisbursementResponse } from './types'
 
 const B2C_DISBURSEMENT_ENDPOINT = '/mpesa/b2c/v3/paymentrequest'
@@ -31,6 +31,7 @@ export async function initiateB2CDisbursement(
   securityCredential: string,
   initiatorName: string,
   request: B2CDisbursementRequest,
+  http?: DarajaHttpOptions,
 ): Promise<B2CDisbursementResponse> {
   const originatorConversationId =
     request.originatorConversationId?.trim() || generateOriginatorConversationId()
@@ -116,11 +117,14 @@ export async function initiateB2CDisbursement(
 
   const { data } = await httpRequest<B2CDisbursementResponse>(
     `${baseUrl}${B2C_DISBURSEMENT_ENDPOINT}`,
-    {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${accessToken}` },
-      body: payload,
-    },
+    withDarajaHttp(
+      {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${accessToken}` },
+        body: payload,
+      },
+      http,
+    ),
   )
 
   return parseWithSchema(B2CDisbursementResponseSchema, data, 'B2C Disbursement response')

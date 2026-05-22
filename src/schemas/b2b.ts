@@ -1,33 +1,42 @@
 import { z } from 'zod'
 import { KesAmountSchema, NonEmptyStringSchema, UrlSchema } from './common'
 
-const B2BBaseSchema = z.object({
+const B2BAsyncResponseSchema = z
+  .object({
+    ConversationID: z.string(),
+    OriginatorConversationID: z.string(),
+    ResponseCode: z.string(),
+    ResponseDescription: z.string(),
+  })
+  .passthrough()
+
+const B2BPaymentBaseSchema = z.object({
   amount: KesAmountSchema,
   partyA: NonEmptyStringSchema,
   partyB: NonEmptyStringSchema,
-  remarks: NonEmptyStringSchema,
-  queueTimeoutUrl: UrlSchema,
+  accountReference: NonEmptyStringSchema,
+  requester: z.string().optional(),
+  remarks: z.string().optional(),
   resultUrl: UrlSchema,
+  queueTimeOutUrl: UrlSchema,
   occasion: z.string().optional(),
 })
 
-export const B2BBuyGoodsRequestSchema = B2BBaseSchema.extend({
+export const B2BBuyGoodsRequestSchema = B2BPaymentBaseSchema.extend({
   commandId: z.literal('BusinessBuyGoods'),
-  senderIdentifierType: z.union([z.literal('1'), z.literal('4')]),
-  receiverIdentifierType: z.union([z.literal('2'), z.literal('4')]),
 })
 
-export const B2BPayBillRequestSchema = B2BBaseSchema.extend({
+export const B2BPayBillRequestSchema = B2BPaymentBaseSchema.extend({
   commandId: z.literal('BusinessPayBill'),
-  senderIdentifierType: z.literal('4'),
-  receiverIdentifierType: z.literal('4'),
-  accountReference: NonEmptyStringSchema,
 })
+
+export const B2BBuyGoodsResponseSchema = B2BAsyncResponseSchema
+export const B2BPayBillResponseSchema = B2BAsyncResponseSchema
 
 export const B2BExpressCheckoutRequestSchema = z.object({
   primaryShortCode: NonEmptyStringSchema,
   receiverShortCode: NonEmptyStringSchema,
-  amount: KesAmountSchema.min(1),
+  amount: KesAmountSchema,
   paymentRef: NonEmptyStringSchema,
   callbackUrl: UrlSchema,
   partnerName: NonEmptyStringSchema,

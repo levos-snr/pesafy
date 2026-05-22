@@ -215,3 +215,21 @@ const mpesa = new Mpesa({
 especially on sandbox. The USSD prompt may have been delivered even if the API
 acknowledgement timed out. Always wait for the callback or query status before
 concluding failure. :::
+
+## Idempotency in production
+
+`idempotency.enabled` adds an `Idempotency-Key` header on outbound POSTs. The
+default store is **in-memory per process**. For multiple app instances, pass a
+custom `IdempotencyStore` (Redis, DynamoDB, etc.) so duplicate keys are rejected
+cluster-wide.
+
+Low-level functions (`processStkPush`, etc.) only use idempotency when you pass
+`http: { idempotency: manager }` explicitly — the `Mpesa` class does this
+automatically.
+
+## Webhook security
+
+- **`skipIPCheck`** — adapter/dev only. Never disable IP checks in production.
+- **`webhooks.requireHMAC`** — keep `false` until Safaricom documents signing.
+- **Proxies** — do not trust `X-Forwarded-For` unless behind a trusted reverse
+  proxy that strips client-supplied values.

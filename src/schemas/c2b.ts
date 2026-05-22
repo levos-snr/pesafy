@@ -6,22 +6,39 @@ export const C2BRegisterUrlRequestSchema = z.object({
   responseType: z.enum(['Completed', 'Cancelled']),
   confirmationUrl: UrlSchema,
   validationUrl: UrlSchema,
+  apiVersion: z.enum(['v1', 'v2']).optional(),
 })
 
-export const C2BRegisterUrlResponseSchema = z
+export const C2BBaseResponseSchema = z
   .object({
+    OriginatorCoversationID: z.string(),
+    ResponseCode: z.string(),
     ResponseDescription: z.string(),
-    ResponseCode: z.string().optional(),
   })
   .passthrough()
 
-export const C2BSimulateRequestSchema = z.object({
-  shortCode: NonEmptyStringSchema,
-  commandId: z.enum(['CustomerPayBillOnline', 'CustomerBuyGoodsOnline']),
-  amount: KesAmountSchema,
-  msisdn: NonEmptyStringSchema,
-  billRefNumber: NonEmptyStringSchema.optional(),
-})
+export const C2BRegisterUrlResponseSchema = C2BBaseResponseSchema
+
+export const C2BSimulateResponseSchema = C2BBaseResponseSchema
+
+export const C2BSimulateRequestSchema = z
+  .object({
+    shortCode: z.union([NonEmptyStringSchema, z.number()]),
+    commandId: z.enum(['CustomerPayBillOnline', 'CustomerBuyGoodsOnline']),
+    amount: KesAmountSchema,
+    msisdn: z.union([NonEmptyStringSchema, z.number()]),
+    billRefNumber: z.union([NonEmptyStringSchema, z.null()]).optional(),
+    apiVersion: z.enum(['v1', 'v2']).optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.commandId === 'CustomerPayBillOnline' && !data.billRefNumber?.trim()) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'billRefNumber is required for CustomerPayBillOnline',
+        path: ['billRefNumber'],
+      })
+    }
+  })
 
 export const C2BValidationWebhookSchema = z
   .object({

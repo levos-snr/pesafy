@@ -62,9 +62,9 @@ import {
   extractPhoneNumber,
   extractTransactionId,
   isSuccessfulCallback,
-  verifyWebhookIP,
 } from '../mpesa/webhooks'
 import { PesafyError } from '../utils/errors'
+import { guardWebhookRequest } from './webhook-guard'
 
 // ── Config ─────────────────────────────────────────────────────────────────────
 
@@ -73,6 +73,9 @@ export interface MpesaFastifyConfig extends MpesaConfig {
   resultUrl?: string
   queueTimeoutUrl?: string
   skipIPCheck?: boolean
+  webhookSecret?: string
+  requireHMAC?: boolean
+  signatureHeader?: string
   routePrefix?: string
 
   balance?: { resultUrl?: string; queueTimeoutUrl?: string; partyA?: string }
@@ -214,10 +217,18 @@ const mpesaPlugin: FastifyPluginAsync<MpesaFastifyConfig> = async (
 
   // ── STK Callback ───────────────────────────────────────────────────────────
   app.post(`${prefix}/mpesa/stk/callback`, async (req) => {
-    if (!config.skipIPCheck) {
-      const ip = getIP(req)
-      if (ip && !verifyWebhookIP(ip)) req.log.warn({ ip }, '[pesafy] STK callback from unknown IP')
-    }
+    const rawBody =
+      (req as { rawBody?: string }).rawBody ??
+      (req.body !== undefined ? JSON.stringify(req.body) : undefined)
+    await guardWebhookRequest(
+      getIP(req),
+      rawBody,
+      (name) => {
+        const v = req.headers[name.toLowerCase()]
+        return Array.isArray(v) ? v[0] : v
+      },
+      config,
+    )
 
     const webhook = req.body as import('../mpesa/webhooks').StkPushWebhook
     const cb = webhook?.Body?.stkCallback
@@ -325,10 +336,18 @@ const mpesaPlugin: FastifyPluginAsync<MpesaFastifyConfig> = async (
 
   // ── C2B Validation webhook ─────────────────────────────────────────────────
   app.post(`${prefix}/mpesa/c2b/validation`, async (req) => {
-    if (!config.skipIPCheck) {
-      const ip = getIP(req)
-      if (ip && !verifyWebhookIP(ip)) req.log.warn({ ip }, '[pesafy] C2B validation unknown IP')
-    }
+    const rawBody =
+      (req as { rawBody?: string }).rawBody ??
+      (req.body !== undefined ? JSON.stringify(req.body) : undefined)
+    await guardWebhookRequest(
+      getIP(req),
+      rawBody,
+      (name) => {
+        const v = req.headers[name.toLowerCase()]
+        return Array.isArray(v) ? v[0] : v
+      },
+      config,
+    )
     const payload = req.body as C2BValidationPayload
     return config.onC2BValidation ? await config.onC2BValidation(payload) : acceptC2BValidation()
   })

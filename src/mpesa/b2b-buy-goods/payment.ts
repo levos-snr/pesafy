@@ -13,8 +13,9 @@
  *   - Requester and Occassion are optional
  */
 
-import { createError } from '../../utils/errors'
-import { httpRequest } from '../../utils/http'
+import { parseWithSchema } from '../../core/validation/zod-error'
+import { B2BBuyGoodsRequestSchema, B2BBuyGoodsResponseSchema } from '../../schemas/b2b'
+import { httpRequest, type DarajaHttpOptions, withDarajaHttp } from '../../utils/http'
 import type { B2BBuyGoodsRequest, B2BBuyGoodsResponse } from './types'
 
 /** Daraja Business Buy Goods endpoint — same as Pay Bill per docs */
@@ -48,65 +49,10 @@ export async function initiateB2BBuyGoods(
   securityCredential: string,
   initiatorName: string,
   request: B2BBuyGoodsRequest,
+  http?: DarajaHttpOptions,
 ): Promise<B2BBuyGoodsResponse> {
-  // ── Validate CommandID ──────────────────────────────────────────────────────
-  if (!request.commandId || request.commandId !== 'BusinessBuyGoods') {
-    throw createError({
-      code: 'VALIDATION_ERROR',
-      message:
-        'commandId must be "BusinessBuyGoods". ' +
-        'This is the only CommandID supported by the Business Buy Goods API.',
-    })
-  }
-
-  // ── Validate amount ─────────────────────────────────────────────────────────
-  const amount = Math.round(request.amount)
-  if (!Number.isFinite(amount) || amount < 1) {
-    throw createError({
-      code: 'VALIDATION_ERROR',
-      message:
-        `amount must be a whole number ≥ 1 ` + `(got ${request.amount} which rounds to ${amount}).`,
-    })
-  }
-
-  // ── Validate required string fields ────────────────────────────────────────
-  if (!request.partyA?.trim()) {
-    throw createError({
-      code: 'VALIDATION_ERROR',
-      message: 'partyA is required — your shortcode from which money will be deducted.',
-    })
-  }
-
-  if (!request.partyB?.trim()) {
-    throw createError({
-      code: 'VALIDATION_ERROR',
-      message:
-        'partyB is required — the till number / merchant store number to which money will be moved.',
-    })
-  }
-
-  if (!request.accountReference?.trim()) {
-    throw createError({
-      code: 'VALIDATION_ERROR',
-      message:
-        'accountReference is required — the account number associated with the payment ' +
-        '(up to 13 characters).',
-    })
-  }
-
-  if (!request.resultUrl?.trim()) {
-    throw createError({
-      code: 'VALIDATION_ERROR',
-      message: 'resultUrl is required — Safaricom POSTs the async result here.',
-    })
-  }
-
-  if (!request.queueTimeOutUrl?.trim()) {
-    throw createError({
-      code: 'VALIDATION_ERROR',
-      message: 'queueTimeOutUrl is required — Safaricom calls this on request timeout.',
-    })
-  }
+  const validated = parseWithSchema(B2BBuyGoodsRequestSchema, request, 'B2B Buy Goods request')
+  const amount = Math.round(validated.amount)
 
   // ── Build payload matching Daraja spec exactly ──────────────────────────────
   //
@@ -129,34 +75,41 @@ export async function initiateB2BBuyGoods(
   const payload: Record<string, unknown> = {
     Initiator: initiatorName,
     SecurityCredential: securityCredential,
-    CommandID: request.commandId,
+    CommandID: validated.commandId,
     SenderIdentifierType: IDENTIFIER_TYPE,
     RecieverIdentifierType: IDENTIFIER_TYPE,
     Amount: String(amount),
-    PartyA: String(request.partyA),
-    PartyB: String(request.partyB),
-    // Docs: AccountReference up to 13 characters
-    AccountReference: request.accountReference.slice(0, 13),
-    Remarks: request.remarks ?? 'Business Buy Goods',
-    QueueTimeOutURL: request.queueTimeOutUrl,
-    ResultURL: request.resultUrl,
+    PartyA: String(validated.partyA),
+    PartyB: String(validated.partyB),
+    AccountReference: validated.accountReference.slice(0, 13),
+    Remarks: validated.remarks ?? 'Business Buy Goods',
+    QueueTimeOutURL: validated.queueTimeOutUrl,
+    ResultURL: validated.resultUrl,
   }
 
-  // Requester is optional — included only when explicitly provided
-  if (request.requester?.trim()) {
-    payload['Requester'] = String(request.requester)
+  if (validated.requester?.trim()) {
+    payload['Requester'] = String(validated.requester)
   }
 
-  // Occassion is optional (sic — Daraja typo preserved from docs)
-  if (request.occasion?.trim()) {
-    payload['Occassion'] = request.occasion
+  if (validated.occasion?.trim()) {
+    payload['Occassion'] = validated.occasion
   }
 
-  const { data } = await httpRequest<B2BBuyGoodsResponse>(`${baseUrl}${B2B_BUY_GOODS_ENDPOINT}`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${accessToken}` },
-    body: payload,
-  })
+  const { data } = await httpRequest<B2BBuyGoodsResponse>(
+    `${baseUrl}${B2B_BUY_GOODS_ENDPOINT}`,
+    withDarajaHttp(
+      {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${accessToken}` },
+        body: payload,
+      },
+      http,
+    ),
+  )
 
-  return data
+  return parseWithSchema(
+    B2BBuyGoodsResponseSchema,
+    data,
+    'B2B Buy Goods response',
+  ) as B2BBuyGoodsResponse
 }

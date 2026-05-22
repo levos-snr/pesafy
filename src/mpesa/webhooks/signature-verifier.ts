@@ -84,7 +84,9 @@ export interface WebhookVerificationResult {
 /**
  * Combined webhook verification: IP allowlist (default) + optional HMAC.
  */
-export function verifyWebhook(options: WebhookVerificationOptions): WebhookVerificationResult {
+export async function verifyWebhook(
+  options: WebhookVerificationOptions,
+): Promise<WebhookVerificationResult> {
   const errors: string[] = []
   const allowed = options.allowedIPs ?? SAFARICOM_IPS
 
@@ -93,7 +95,7 @@ export function verifyWebhook(options: WebhookVerificationOptions): WebhookVerif
 
   let hmacValid = true
   if (options.secret && options.signature && options.rawBody !== undefined) {
-    hmacValid = verifyWebhookHMAC(
+    hmacValid = await verifyWebhookHMAC(
       options.rawBody,
       options.signature,
       options.secret,

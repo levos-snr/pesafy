@@ -72,9 +72,9 @@ import {
   extractPhoneNumber,
   extractTransactionId,
   isSuccessfulCallback,
-  verifyWebhookIP,
 } from '../mpesa/webhooks'
 import { PesafyError } from '../utils/errors'
+import { guardWebhookRequest } from './webhook-guard'
 
 // ── Config ─────────────────────────────────────────────────────────────────────
 
@@ -87,6 +87,12 @@ export interface MpesaExpressConfig extends MpesaConfig {
   queueTimeoutUrl?: string
   /** Skip Safaricom IP whitelist check (local dev only) */
   skipIPCheck?: boolean
+  /** Shared secret for opt-in HMAC webhook verification */
+  webhookSecret?: string
+  /** Require valid HMAC when webhookSecret is set */
+  requireHMAC?: boolean
+  /** Signature header name (default: x-safaricom-signature) */
+  signatureHeader?: string
   /** Prefix for all routes — default "" */
   routePrefix?: string
 
@@ -178,10 +184,24 @@ function fireHook(fn: (() => Promise<void>) | undefined, label: string): void {
   fn().catch((err) => console.error(`[pesafy] ${label} hook error:`, err))
 }
 
-function ipGuard(req: Request, config: MpesaExpressConfig): boolean {
-  if (config.skipIPCheck) return true
-  const ip = getIP(req)
-  return !ip || verifyWebhookIP(ip)
+function getRawBody(req: Request): string | undefined {
+  const raw = (req as Request & { rawBody?: string | Buffer }).rawBody
+  if (typeof raw === 'string') return raw
+  if (raw instanceof Buffer) return raw.toString('utf8')
+  if (req.body !== undefined) return JSON.stringify(req.body)
+  return undefined
+}
+
+async function webhookGuard(req: Request, config: MpesaExpressConfig): Promise<boolean> {
+  return guardWebhookRequest(
+    getIP(req),
+    getRawBody(req),
+    (name) => {
+      const v = req.headers[name.toLowerCase()]
+      return Array.isArray(v) ? v[0] : v
+    },
+    config,
+  )
 }
 
 // ── Factory ────────────────────────────────────────────────────────────────────
@@ -259,10 +279,8 @@ export function createMpesaRouter(config: MpesaExpressConfig, router?: Router): 
   )
 
   // ── STK Callback ───────────────────────────────────────────────────────────
-  r.post(`${prefix}/mpesa/stk/callback`, (req: Request, res: Response) => {
-    if (!ipGuard(req, config)) {
-      console.warn('[pesafy] STK callback from unknown IP:', getIP(req))
-    }
+  r.post(`${prefix}/mpesa/stk/callback`, async (req: Request, res: Response) => {
+    await webhookGuard(req, config)
 
     const webhook = req.body as import('../mpesa/webhooks').StkPushWebhook
     const cb = webhook?.Body?.stkCallback
@@ -370,9 +388,7 @@ export function createMpesaRouter(config: MpesaExpressConfig, router?: Router): 
   r.post(
     `${prefix}/mpesa/c2b/validation`,
     asyncHandler(async (req, res) => {
-      if (!ipGuard(req, config)) {
-        console.warn('[pesafy] C2B validation from unknown IP:', getIP(req))
-      }
+      await webhookGuard(req, config)
       const payload = req.body as C2BValidationPayload
       const response = config.onC2BValidation
         ? await config.onC2BValidation(payload)

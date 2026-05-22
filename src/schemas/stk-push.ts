@@ -4,7 +4,7 @@ import { NonEmptyStringSchema, UrlSchema } from './common'
 export const TransactionTypeSchema = z.enum(['CustomerPayBillOnline', 'CustomerBuyGoodsOnline'])
 
 export const StkPushRequestSchema = z.object({
-  amount: z.number().finite(),
+  amount: z.number().finite({ message: 'amount must be a finite number (not NaN or Infinity)' }),
   phoneNumber: NonEmptyStringSchema,
   shortCode: NonEmptyStringSchema,
   passKey: NonEmptyStringSchema,

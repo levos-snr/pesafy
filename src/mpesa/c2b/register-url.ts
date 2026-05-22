@@ -11,8 +11,10 @@
  * Also supports v2 via the apiVersion option.
  */
 
+import { parseWithSchema } from '../../core/validation/zod-error'
+import { C2BRegisterUrlRequestSchema, C2BRegisterUrlResponseSchema } from '../../schemas/c2b'
 import { createError } from '../../utils/errors'
-import { httpRequest } from '../../utils/http'
+import { httpRequest, type DarajaHttpOptions, withDarajaHttp } from '../../utils/http'
 import type { C2BApiVersion, C2BRegisterUrlRequest, C2BRegisterUrlResponse } from './types'
 
 /**
@@ -33,12 +35,6 @@ const FORBIDDEN_URL_KEYWORDS: readonly string[] = [
   'sql',
   'query',
 ] as const
-
-/**
- * Valid ResponseType values per Daraja docs (sentence case, exactly spelled).
- * Per docs: "The words Cancelled and Completed must be in Sentence case."
- */
-const VALID_RESPONSE_TYPES: readonly string[] = ['Completed', 'Cancelled'] as const
 
 /**
  * Validates a callback URL against Daraja's documented URL requirements.
@@ -92,58 +88,41 @@ export async function registerC2BUrls(
   baseUrl: string,
   accessToken: string,
   request: C2BRegisterUrlRequest,
+  http?: DarajaHttpOptions,
 ): Promise<C2BRegisterUrlResponse> {
-  // ── Validate shortCode ──────────────────────────────────────────────────────
-  if (!request.shortCode || !String(request.shortCode).trim()) {
-    throw createError({
-      code: 'VALIDATION_ERROR',
-      message: 'shortCode is required — the unique Paybill or Till number of the organisation.',
-    })
-  }
+  const validated = parseWithSchema(
+    C2BRegisterUrlRequestSchema,
+    request,
+    'C2B Register URL request',
+  )
 
-  // ── Validate responseType (sentence case, exact spelling per docs) ──────────
-  if (!request.responseType) {
-    throw createError({
-      code: 'VALIDATION_ERROR',
-      message:
-        'responseType is required: "Completed" or "Cancelled" ' +
-        '(sentence case, correctly spelled per Daraja docs).',
-    })
-  }
+  validateCallbackUrl(validated.confirmationUrl, 'confirmationUrl')
+  validateCallbackUrl(validated.validationUrl, 'validationUrl')
 
-  if (!VALID_RESPONSE_TYPES.includes(request.responseType)) {
-    throw createError({
-      code: 'VALIDATION_ERROR',
-      message:
-        `responseType must be exactly "Completed" or "Cancelled" ` +
-        `(sentence case, correctly spelled per Daraja docs). ` +
-        `Got: "${String(request.responseType)}"`,
-    })
-  }
+  const version: C2BApiVersion = validated.apiVersion ?? 'v2'
 
-  // ── Validate URLs (per docs forbidden keyword list) ─────────────────────────
-  validateCallbackUrl(request.confirmationUrl, 'confirmationUrl')
-  validateCallbackUrl(request.validationUrl, 'validationUrl')
-
-  // ── Determine API version (defaults to v1 — documented primary endpoint) ────
-  const version: C2BApiVersion = request.apiVersion ?? 'v2'
-
-  // ── Build payload — exactly as documented ───────────────────────────────────
   const payload = {
-    ShortCode: String(request.shortCode),
-    ResponseType: request.responseType,
-    ConfirmationURL: request.confirmationUrl,
-    ValidationURL: request.validationUrl,
+    ShortCode: String(validated.shortCode),
+    ResponseType: validated.responseType,
+    ConfirmationURL: validated.confirmationUrl,
+    ValidationURL: validated.validationUrl,
   }
 
   const { data } = await httpRequest<C2BRegisterUrlResponse>(
     `${baseUrl}/mpesa/c2b/${version}/registerurl`,
-    {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${accessToken}` },
-      body: payload,
-    },
+    withDarajaHttp(
+      {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${accessToken}` },
+        body: payload,
+      },
+      http,
+    ),
   )
 
-  return data
+  return parseWithSchema(
+    C2BRegisterUrlResponseSchema,
+    data,
+    'C2B Register URL response',
+  ) as C2BRegisterUrlResponse
 }

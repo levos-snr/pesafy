@@ -27,7 +27,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 // ── Mock HTTP so the Mpesa constructor can be exercised without network ────────
-vi.mock('../src/utils/http', () => ({ httpRequest: vi.fn() }))
+vi.mock('../src/utils/http', () => ({ httpRequest: vi.fn(), withDarajaHttp: <T>(opts: T) => opts }))
 
 // ── Import everything from the mpesa module entry point ───────────────────────
 import {

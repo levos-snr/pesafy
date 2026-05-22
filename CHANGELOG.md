@@ -1,5 +1,30 @@
 # pesafy
 
+## Unreleased
+
+### Security hardening (0.0.2)
+
+#### Fixes
+
+- **Idempotency concurrency** — removed module-level HTTP context; `IdempotencyManager` is passed explicitly via `DarajaHttpOptions` / `HttpRequestOptions.idempotency` (no cross-request key leakage under concurrent `Mpesa` calls)
+- **C2B simulate** — `billRefNumber` required for `CustomerPayBillOnline`
+- **Amount validation** — `KesAmountSchema` rejects values that round below 1 KES
+
+#### Breaking
+
+- `verifyWebhook` and `verifyWebhookHMAC` are **async** (Web Crypto; works on Node, Bun, Deno, Workers)
+
+#### Features
+
+- **Zod** on all outbound Daraja APIs (request + response parsing at HTTP boundaries)
+- **Adapters** — optional HMAC webhook verification (`webhookSecret`, `requireHMAC`, `signatureHeader`) using raw body + `verifyWebhook`
+- **`C2BBaseResponse`** — shared type for C2B register/simulate responses
+
+#### Chore
+
+- `pnpm.overrides`: `fastify >= 5.8.5`
+- Docs: trusted reverse proxies, multi-instance idempotency stores, HMAC preview constraints
+
 ## 0.0.1
 
 ### First public release

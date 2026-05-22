@@ -7,8 +7,20 @@
  * exponential back-off + ±25 % jitter. Never retries 4xx errors.
  */
 
+import type { IdempotencyManager } from '../../core/idempotency'
 import { PesafyError } from '../errors'
-import { getHttpContext } from './context'
+
+export type { DarajaHttpOptions } from './types'
+import type { DarajaHttpOptions } from './types'
+
+/** Merge explicit Daraja HTTP options into an httpRequest options object. */
+export function withDarajaHttp(
+  options: HttpRequestOptions,
+  http?: DarajaHttpOptions,
+): HttpRequestOptions {
+  if (!http?.idempotency) return options
+  return { ...options, idempotency: http.idempotency }
+}
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -40,6 +52,11 @@ export interface HttpRequestOptions {
    * Daraja ignores it but useful for your own gateway layer.
    */
   idempotencyKey?: string
+  /**
+   * Idempotency manager — auto-injects keys and detects duplicates on POST.
+   * Pass from `Mpesa` via `DarajaHttpOptions`; do not use module-global state.
+   */
+  idempotency?: IdempotencyManager
 }
 
 export interface HttpResponse<T> {
@@ -83,8 +100,7 @@ export async function httpRequest<T = unknown>(
     ...options.headers,
   }
 
-  const ctx = getHttpContext()
-  const manager = ctx?.idempotency
+  const manager = options.idempotency
   let idempotencyKey = options.idempotencyKey
 
   if (options.method === 'POST' && manager?.enabled) {

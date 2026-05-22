@@ -13,7 +13,7 @@
 import { parseWithSchema } from '../../core/validation/zod-error'
 import { StkPushRequestSchema, StkPushResponseSchema } from '../../schemas/stk-push'
 import { PesafyError } from '../../utils/errors'
-import { httpRequest } from '../../utils/http'
+import { httpRequest, type DarajaHttpOptions, withDarajaHttp } from '../../utils/http'
 import { STK_PUSH_LIMITS, type StkPushRequest, type StkPushResponse } from './types'
 import { formatPhoneNumber, getStkPushPassword, getTimestamp } from './utils'
 
@@ -21,14 +21,22 @@ export async function processStkPush(
   baseUrl: string,
   accessToken: string,
   request: StkPushRequest,
+  http?: DarajaHttpOptions,
 ): Promise<StkPushResponse> {
   const validated = parseWithSchema(StkPushRequestSchema, request, 'STK Push request')
 
   // ── Amount validation (Daraja transaction limits) ──────────────────────────
 
+  if (!Number.isFinite(validated.amount)) {
+    throw new PesafyError({
+      code: 'VALIDATION_ERROR',
+      message: `amount must be a finite number (got ${validated.amount}).`,
+    })
+  }
+
   const amount = Math.round(validated.amount)
 
-  if (!Number.isFinite(amount) || amount < STK_PUSH_LIMITS.MIN_AMOUNT) {
+  if (amount < STK_PUSH_LIMITS.MIN_AMOUNT) {
     throw new PesafyError({
       code: 'VALIDATION_ERROR',
       message:
@@ -80,14 +88,16 @@ export async function processStkPush(
   // transaction may have been processed even if the acknowledgement was lost.
   const { data } = await httpRequest<StkPushResponse>(
     `${baseUrl}/mpesa/stkpush/v1/processrequest`,
-    {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${accessToken}` },
-      body,
-      // Daraja sandbox needs more retries and longer gaps due to instability
-      retries: 5,
-      retryDelay: 3_000,
-    },
+    withDarajaHttp(
+      {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${accessToken}` },
+        body,
+        retries: 5,
+        retryDelay: 3_000,
+      },
+      http,
+    ),
   )
 
   return parseWithSchema(StkPushResponseSchema, data, 'STK Push response') as StkPushResponse

@@ -34,6 +34,7 @@ import type { DynamicQRRequest, DynamicQRResponse } from '../src/mpesa/dynamic-q
 
 vi.mock('../src/utils/http', () => ({
   httpRequest: vi.fn(),
+  withDarajaHttp: <T>(opts: T) => opts,
 }))
 
 import { httpRequest } from '../src/utils/http'

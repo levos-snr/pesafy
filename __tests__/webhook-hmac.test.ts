@@ -10,34 +10,34 @@ describe('webhook HMAC verification', () => {
     return createHmac('sha256', secret).update(body).digest('hex')
   }
 
-  it('verifyWebhookHMAC accepts valid signature', () => {
+  it('verifyWebhookHMAC accepts valid signature', async () => {
     const sig = sign(payload)
-    expect(verifyWebhookHMAC(payload, sig, secret)).toBe(true)
+    expect(await verifyWebhookHMAC(payload, sig, secret)).toBe(true)
   })
 
-  it('verifyWebhookHMAC rejects invalid signature', () => {
-    expect(verifyWebhookHMAC(payload, 'deadbeef', secret)).toBe(false)
+  it('verifyWebhookHMAC rejects invalid signature', async () => {
+    expect(await verifyWebhookHMAC(payload, 'deadbeef', secret)).toBe(false)
   })
 
-  it('verifyWebhook requires IP by default', () => {
-    const result = verifyWebhook({
+  it('verifyWebhook requires IP by default', async () => {
+    const result = await verifyWebhook({
       requestIP: '196.201.214.200',
     })
     expect(result.valid).toBe(true)
     expect(result.ipValid).toBe(true)
   })
 
-  it('verifyWebhook rejects unknown IP', () => {
-    const result = verifyWebhook({
+  it('verifyWebhook rejects unknown IP', async () => {
+    const result = await verifyWebhook({
       requestIP: '1.2.3.4',
     })
     expect(result.valid).toBe(false)
     expect(result.ipValid).toBe(false)
   })
 
-  it('verifyWebhook validates HMAC when secret provided', () => {
+  it('verifyWebhook validates HMAC when secret provided', async () => {
     const sig = sign(payload)
-    const ok = verifyWebhook({
+    const ok = await verifyWebhook({
       requestIP: '196.201.214.200',
       secret,
       signature: sig,
@@ -47,8 +47,8 @@ describe('webhook HMAC verification', () => {
     expect(ok.hmacValid).toBe(true)
   })
 
-  it('verifyWebhook fails when requireHMAC but missing signature', () => {
-    const result = verifyWebhook({
+  it('verifyWebhook fails when requireHMAC but missing signature', async () => {
+    const result = await verifyWebhook({
       requestIP: '196.201.214.200',
       secret,
       requireHMAC: true,
