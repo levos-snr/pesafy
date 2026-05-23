@@ -4,7 +4,6 @@ import { PesafyError } from '../../utils/errors'
 import { createRouteHandlers } from './handlers'
 import { ROUTE_DEFINITIONS, getRoutePaths } from './route-definitions'
 
-/** All paths mounted by this adapter (parity anchor). */
 export const HONO_ROUTE_PATHS = getRoutePaths()
 import type { HandlerContext, HandlerResult, MpesaAdapterConfig } from './types'
 
@@ -37,9 +36,8 @@ function sendHandlerResult(c: Context, result: HandlerResult, routeId: string): 
   return c.json({ ok: true, data: result.body })
 }
 
-async function buildContext(c: Context, routeId: string): Promise<HandlerContext> {
-  const needsRaw = routeId === 'stk.callback' || routeId === 'c2b.validation'
-  if (needsRaw) {
+async function buildContext(c: Context, isWebhook: boolean): Promise<HandlerContext> {
+  if (isWebhook) {
     const rawBody = await c.req.text()
     return {
       body: JSON.parse(rawBody) as unknown,
@@ -57,12 +55,10 @@ async function buildContext(c: Context, routeId: string): Promise<HandlerContext
   }
 }
 
-/**
- * Creates a Hono app with all M-PESA routes mounted via shared handlers.
- */
 export function mountHonoRoutes(config: MpesaAdapterConfig): Hono {
   const app = new HonoApp()
   const mpesa = new Mpesa(config)
+  const prefix = config.routePrefix ?? ''
   const handlers = createRouteHandlers(mpesa, config)
 
   app.use('*', async (c, next) => {
@@ -72,9 +68,12 @@ export function mountHonoRoutes(config: MpesaAdapterConfig): Hono {
 
   for (const route of ROUTE_DEFINITIONS) {
     const handler = handlers[route.id]
+    const path = `${prefix}${route.path}`
+    const isWebhook = route.webhook ?? false
+
     const run = async (c: Context) => {
       try {
-        const ctx = await buildContext(c, route.id)
+        const ctx = await buildContext(c, isWebhook)
         const result = await handler(ctx)
         return sendHandlerResult(c, result, route.id)
       } catch (e) {
@@ -84,16 +83,16 @@ export function mountHonoRoutes(config: MpesaAdapterConfig): Hono {
 
     switch (route.method) {
       case 'GET':
-        app.get(route.path, run)
+        app.get(path, run)
         break
       case 'POST':
-        app.post(route.path, run)
+        app.post(path, run)
         break
       case 'PATCH':
-        app.patch(route.path, run)
+        app.patch(path, run)
         break
       case 'DELETE':
-        app.delete(route.path, run)
+        app.delete(path, run)
         break
     }
   }

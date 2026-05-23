@@ -3,7 +3,6 @@ import { PesafyError } from '../../utils/errors'
 import { createRouteHandlers } from './handlers'
 import { ROUTE_DEFINITIONS, getRoutePaths, type RouteOperationId } from './route-definitions'
 
-/** All paths dispatched by this adapter (parity anchor). */
 export const NEXTJS_ROUTE_PATHS = getRoutePaths()
 import type { HandlerContext, HandlerResult, MpesaAdapterConfig } from './types'
 
@@ -42,9 +41,8 @@ function getIP(req: Request): string {
   )
 }
 
-async function buildContext(req: Request, routeId: RouteOperationId): Promise<HandlerContext> {
-  const needsRaw = routeId === 'stk.callback' || routeId === 'c2b.validation'
-  if (needsRaw) {
+async function buildContext(req: Request, isWebhook: boolean): Promise<HandlerContext> {
+  if (isWebhook) {
     const rawBody = await req.text()
     return {
       body: JSON.parse(rawBody) as unknown,
@@ -70,10 +68,6 @@ export interface MpesaHandlers {
   DELETE: RouteHandler
 }
 
-/**
- * Returns a dispatch function that routes requests by pathname using shared handlers.
- * Use with createMpesaHandlers for catch-all Next.js routes.
- */
 export function createDispatchHandler(mpesa: Mpesa, config: MpesaAdapterConfig): RouteHandler {
   const handlers = createRouteHandlers(mpesa, config)
 
@@ -98,7 +92,7 @@ export function createDispatchHandler(mpesa: Mpesa, config: MpesaAdapterConfig):
     }
 
     try {
-      const ctx = await buildContext(req, route.id)
+      const ctx = await buildContext(req, route.webhook ?? false)
       const result = await handlers[route.id](ctx)
       return sendHandlerResult(result, route.id)
     } catch (e) {
@@ -107,9 +101,6 @@ export function createDispatchHandler(mpesa: Mpesa, config: MpesaAdapterConfig):
   }
 }
 
-/**
- * Creates all route handlers as a single catch-all for Next.js App Router.
- */
 export function createMpesaHandlersFromDispatch(config: MpesaAdapterConfig): MpesaHandlers {
   const mpesa = new Mpesa(config)
   const dispatch = createDispatchHandler(mpesa, config)

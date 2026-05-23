@@ -77,7 +77,14 @@ import type {
 } from './types'
 
 async function runWebhookGuard(ctx: HandlerContext, config: MpesaAdapterConfig): Promise<void> {
-  await guardWebhookRequest(ctx.requestIP, ctx.rawBody, ctx.getHeader, config)
+  const allowed = await guardWebhookRequest(ctx.requestIP, ctx.rawBody, ctx.getHeader, config)
+  if (!allowed) {
+    throw new PesafyError({
+      code: 'FORBIDDEN',
+      message: 'Webhook verification failed: invalid source IP or HMAC signature',
+      statusCode: 403,
+    })
+  }
 }
 
 export function createRouteHandlers(
@@ -231,7 +238,9 @@ export function createRouteHandlers(
       return { type: 'daraja', body: response }
     },
 
+    // FIX (Issue 2): Added runWebhookGuard to all inbound webhook/callback/result handlers.
     'c2b.confirmation': async (ctx) => {
+      await runWebhookGuard(ctx, config)
       const payload = ctx.body as C2BConfirmationPayload
       console.info('[pesafy] C2B confirmation:', {
         transactionId: payload.TransID,
@@ -272,7 +281,9 @@ export function createRouteHandlers(
       return { type: 'api', body: result }
     },
 
+    // FIX (Issue 2): Added runWebhookGuard.
     'balance.result': async (ctx) => {
+      await runWebhookGuard(ctx, config)
       const body = ctx.body as unknown
       if (!isAccountBalanceSuccess(body as AccountBalanceResult)) {
         console.warn('[pesafy] Account balance failed:', body)
@@ -329,6 +340,7 @@ export function createRouteHandlers(
     },
 
     'reversal.result': async (ctx) => {
+      await runWebhookGuard(ctx, config)
       const body = ctx.body as unknown
       if (isReversalResult(body)) {
         if (isReversalSuccess(body)) {
@@ -383,6 +395,7 @@ export function createRouteHandlers(
     },
 
     'txStatus.result': async (ctx) => {
+      await runWebhookGuard(ctx, config)
       const body = ctx.body as unknown
       if (isTransactionStatusResult(body)) {
         if (isTransactionStatusSuccess(body)) {
@@ -431,6 +444,7 @@ export function createRouteHandlers(
     },
 
     'tax.result': async (ctx) => {
+      await runWebhookGuard(ctx, config)
       const body = ctx.body as unknown
       if (isTaxRemittanceResult(body)) {
         if (isTaxRemittanceSuccess(body)) {
@@ -490,6 +504,7 @@ export function createRouteHandlers(
     },
 
     'b2b.callback': async (ctx) => {
+      await runWebhookGuard(ctx, config)
       const body = ctx.body as unknown
       if (!isB2BCheckoutCallback(body)) {
         console.warn('[pesafy] Unknown B2B callback payload')
@@ -563,6 +578,7 @@ export function createRouteHandlers(
     },
 
     'b2c.result': async (ctx) => {
+      await runWebhookGuard(ctx, config)
       const body = ctx.body as unknown
       if (isB2CResult(body)) {
         if (isB2CSuccess(body)) {
@@ -615,6 +631,7 @@ export function createRouteHandlers(
     },
 
     'b2c.disburse.result': async (ctx) => {
+      await runWebhookGuard(ctx, config)
       const body = ctx.body as unknown
       if (isB2CDisbursementResult(body)) {
         if (isB2CDisbursementSuccess(body)) {
