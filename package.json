@@ -103,7 +103,7 @@
     "format:check": "prettier --check .",
     "prepublishOnly": "pnpm check:all && pnpm build && pnpm size-limit && pnpm publint && pnpm audit --audit-level=high && pnpm pack:check",
     "publint": "publint",
-    "pack:check": "pnpm pack --dry-run",
+    "pack:check": "pnpm pack && find . -maxdepth 1 -name \"*.tgz\" -delete",
     "changeset": "changeset",
     "version-bump": "changeset version",
     "release": "changeset publish",
