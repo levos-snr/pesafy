@@ -106,7 +106,7 @@
     "pack:check": "pnpm pack --dry-run",
     "changeset": "changeset",
     "version-bump": "changeset version",
-    "release": "changeset publish --access public",
+    "release": "changeset publish",
     "cli": "node dist/cli.mjs",
     "docs:dev": "vitepress dev docs",
     "docs:build": "vitepress build docs",
