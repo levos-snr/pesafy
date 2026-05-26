@@ -1,7 +1,12 @@
 import { Mpesa } from '../../mpesa'
 import { PesafyError } from '../../utils/errors'
 import { createRouteHandlers } from './handlers'
-import { ROUTE_DEFINITIONS, getRoutePaths, type RouteOperationId } from './route-definitions'
+import {
+  ROUTE_DEFINITIONS,
+  getRoutePaths,
+  type RouteOperationId,
+  type HttpMethod,
+} from './route-definitions'
 export const NEXTJS_ROUTE_PATHS = getRoutePaths()
 import type { HandlerContext, HandlerResult, MpesaAdapterConfig } from './types'
 
@@ -83,7 +88,7 @@ export function createDispatchHandler(mpesa: Mpesa, config: MpesaAdapterConfig):
       return json({ ok: false, error: 'NOT_FOUND', message: `No handler for ${path}` }, 404)
     }
 
-    const route = PATH_METHOD_TO_ROUTE.get(`${path}:${req.method}`)
+    const route = PATH_METHOD_TO_ROUTE.get(`${path}:${req.method as HttpMethod}`)
     if (!route) {
       return json(
         {
