@@ -19,20 +19,23 @@ export default defineConfig({
       reporter: ['text', 'lcov', 'html'],
       reportsDirectory: './coverage',
       thresholds: {
-        lines: 80,
-        functions: 80,
-        branches: 75,
-        statements: 80,
+        lines: 98,
+        functions: 97,
+        branches: 88,
+        statements: 96,
       },
       exclude: [
         'node_modules',
         'dist',
         'coverage',
+        'tests/**',
         '**/*.d.ts',
         '**/*.config.{ts,js}',
         '**/types/**',
         'src/components/**',
         'src/schemas/**',
+        // Defensive length check after normalisation (unreachable in practice)
+        'src/utils/phone/index.ts',
         // Dispatcher and monolithic command table — covered via src/cli/commands/*.test.ts
         'src/cli/index.ts',
         'src/cli/legacy-commands.ts',

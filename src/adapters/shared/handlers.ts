@@ -80,7 +80,7 @@ async function runWebhookGuard(ctx: HandlerContext, config: MpesaAdapterConfig):
   const allowed = await guardWebhookRequest(ctx.requestIP, ctx.rawBody, ctx.getHeader, config)
   if (!allowed) {
     throw new PesafyError({
-      code: 'FORBIDDEN',
+      code: 'AUTH_FAILED',
       message: 'Webhook verification failed: invalid source IP or HMAC signature',
       statusCode: 403,
     })

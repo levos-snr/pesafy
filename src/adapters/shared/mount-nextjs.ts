@@ -2,7 +2,6 @@ import { Mpesa } from '../../mpesa'
 import { PesafyError } from '../../utils/errors'
 import { createRouteHandlers } from './handlers'
 import { ROUTE_DEFINITIONS, getRoutePaths, type RouteOperationId } from './route-definitions'
-
 export const NEXTJS_ROUTE_PATHS = getRoutePaths()
 import type { HandlerContext, HandlerResult, MpesaAdapterConfig } from './types'
 
@@ -59,7 +58,12 @@ async function buildContext(req: Request, isWebhook: boolean): Promise<HandlerCo
   }
 }
 
-const PATH_TO_ROUTE = new Map(ROUTE_DEFINITIONS.map((route) => [route.path, route] as const))
+// Two-level lookup: first check if the path is known at all (→ 404 vs 405),
+// then match on path + method (→ correct handler).
+const KNOWN_PATHS = new Set(ROUTE_DEFINITIONS.map((r) => r.path))
+const PATH_METHOD_TO_ROUTE = new Map(
+  ROUTE_DEFINITIONS.map((route) => [`${route.path}:${route.method}`, route] as const),
+)
 
 export interface MpesaHandlers {
   POST: RouteHandler
@@ -74,13 +78,13 @@ export function createDispatchHandler(mpesa: Mpesa, config: MpesaAdapterConfig):
   return async (req) => {
     const url = new URL(req.url)
     const path = url.pathname.replace(/^.*?(\/mpesa\/.*)$/, '$1').replace(/\/$/, '')
-    const route = PATH_TO_ROUTE.get(path)
 
-    if (!route) {
+    if (!KNOWN_PATHS.has(path)) {
       return json({ ok: false, error: 'NOT_FOUND', message: `No handler for ${path}` }, 404)
     }
 
-    if (route.method !== req.method) {
+    const route = PATH_METHOD_TO_ROUTE.get(`${path}:${req.method}`)
+    if (!route) {
       return json(
         {
           ok: false,
@@ -104,7 +108,6 @@ export function createDispatchHandler(mpesa: Mpesa, config: MpesaAdapterConfig):
 export function createMpesaHandlersFromDispatch(config: MpesaAdapterConfig): MpesaHandlers {
   const mpesa = new Mpesa(config)
   const dispatch = createDispatchHandler(mpesa, config)
-
   return {
     POST: dispatch,
     GET: dispatch,

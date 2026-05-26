@@ -6,7 +6,10 @@ export function resolveUrl(
   fallback: string | undefined,
   label: string,
 ): string {
-  const resolved = explicit ?? override ?? fallback ?? ''
+  // Use || (not ??) so that an empty-string explicit value falls through
+  // to a non-empty override or fallback, matching the test contract:
+  //   resolveUrl('', 'https://override.co', undefined, 'url') → 'https://override.co'
+  const resolved = explicit || override || fallback || ''
   if (!resolved) {
     throw new PesafyError({
       code: 'VALIDATION_ERROR',

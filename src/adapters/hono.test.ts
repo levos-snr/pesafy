@@ -41,4 +41,15 @@ describe('hono adapter', () => {
     })
     expect(res.status).toBe(400)
   })
+
+  it('mpesaMiddleware injects mpesa on context', async () => {
+    const { Hono } = await import('hono')
+    const { createMpesaHono, mpesaMiddleware } = await import('./hono')
+    const config = adapterTestConfig()
+    const root = new Hono()
+    root.use('/api/*', mpesaMiddleware(config))
+    root.route('/api', createMpesaHono(config))
+    const res = await root.request('http://localhost/api/mpesa/health')
+    expect(res.status).toBe(200)
+  })
 })

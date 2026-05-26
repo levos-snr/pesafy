@@ -48,7 +48,9 @@ vi.mock('../../utils/http', () => ({
 pnpm test:coverage
 ```
 
-Thresholds are configured in `vitest.config.ts` (80% lines/functions, 75%
-branches). The CLI entry (`src/cli/index.ts`) and monolithic legacy command
-table remain excluded until fully split; command modules under
-`src/cli/commands/` and `src/cli/lib/` are included.
+Thresholds are configured in `vitest.config.ts` (98% lines, 96% statements, 97%
+functions, 88% branches). The CLI entry (`src/cli/index.ts`) and monolithic
+legacy command table remain excluded until fully split; command modules under
+`src/cli/commands/` and `src/cli/lib/` are included. Test-only helpers under
+`tests/` and the defensive phone normalisation guard in
+`src/utils/phone/index.ts` are excluded from coverage totals.

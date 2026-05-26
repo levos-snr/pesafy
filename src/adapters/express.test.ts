@@ -35,6 +35,13 @@ describe('express adapter', () => {
     }
   })
 
+  it('createMpesaExpressClient returns mpesa instance', async () => {
+    const { createMpesaExpressClient } = await import('./express')
+    const { mpesa } = createMpesaExpressClient(adapterTestConfig())
+    expect(mpesa).toBeDefined()
+    expect(mpesa.environment).toBe('sandbox')
+  })
+
   it('GET /api/mpesa/health returns ok', async () => {
     const http = await import('node:http')
     const express = (await import('express')).default
