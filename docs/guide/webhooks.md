@@ -90,6 +90,29 @@ etc.) via `Mpesa` config. :::
 Framework adapters accept optional `webhookSecret`, `requireHMAC`, and
 `signatureHeader` and call `verifyWebhook` with the raw body on webhook routes.
 
+### Shared adapter guard
+
+Express, Hono, Fastify, and Next.js adapters call the same internal
+`guardWebhookRequest` helper before STK callbacks, C2B validation, and other
+guarded routes. It wraps `verifyWebhook` with the client IP, raw body (when the
+framework provides it), and your adapter config.
+
+Configure webhook security once on `createMpesaRouter`, `createMpesaHono`,
+`registerMpesaPlugin`, or `createMpesaHandlers`:
+
+```ts
+createMpesaRouter({
+  // ...Mpesa credentials
+  callbackUrl: 'https://example.com/api/mpesa/stk/callback',
+  webhookSecret: process.env.MPESA_WEBHOOK_SECRET,
+  requireHMAC: false,
+  signatureHeader: 'x-safaricom-signature',
+  skipIPCheck: process.env.NODE_ENV !== 'production',
+})
+```
+
+All four adapters read the same `MpesaAdapterConfig` webhook fields.
+
 ## STK Push callback
 
 ```ts

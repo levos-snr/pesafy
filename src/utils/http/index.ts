@@ -78,6 +78,17 @@ function withJitter(base: number): number {
   return base + (Math.random() * spread * 2 - spread)
 }
 
+/** Origin + path only (no query) for safe retry logs. */
+function logSafeUrl(url: string): string {
+  try {
+    const u = new URL(url)
+    return `${u.origin}${u.pathname}`
+  } catch {
+    const noQuery = url.split('?')[0]
+    return noQuery ?? url
+  }
+}
+
 // ── httpRequest ───────────────────────────────────────────────────────────────
 
 /**
@@ -123,7 +134,7 @@ export async function httpRequest<T = unknown>(
     if (attempt > 0) {
       const delay = withJitter(baseDelay * Math.pow(2, attempt - 1))
       console.warn(
-        `[pesafy] Retry ${attempt}/${maxRetries} → ${options.method} ${url} in ${Math.round(delay)} ms`,
+        `[pesafy] Retry ${attempt}/${maxRetries} → ${options.method} ${logSafeUrl(url)} in ${Math.round(delay)} ms`,
       )
       await sleep(delay)
     }

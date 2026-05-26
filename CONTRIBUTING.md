@@ -43,13 +43,16 @@ cd pesafy
 # 2. Install dependencies
 pnpm install
 
-# 3. Build the library
+# 3. Enable git hooks (one-time, local only — not run for npm consumers)
+pnpm exec simple-git-hooks
+
+# 4. Build the library
 pnpm build
 
-# 4. Run tests
+# 5. Run tests
 pnpm test
 
-# 5. Type check
+# 6. Type check
 pnpm typecheck
 ```
 
@@ -67,6 +70,18 @@ pnpm lint:fix       # Lint and auto-fix
 pnpm format         # Format with prettier
 pnpm typecheck      # tsc --noEmit
 pnpm check:all      # Lint + format + typecheck + test coverage
+```
+
+### Testing
+
+- Co-locate unit tests: `src/<module>/<file>.test.ts`
+- Shared helpers: `tests/helpers/`
+- Integration: `tests/integration/`
+- See [docs/guide/testing.md](docs/guide/testing.md)
+
+```bash
+pnpm test src/mpesa/stk-push    # run one module
+node scripts/check-adapter-parity.mjs
 ```
 
 ### Adding a new feature

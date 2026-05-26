@@ -17,6 +17,7 @@ export function formatSafaricomPhone(phone: string): string {
     })
   }
 
+  /* v8 ignore next 6 -- unreachable: all branches above assign exactly 12 digits */
   if (n.length !== 12) {
     throw new PesafyError({
       code: 'INVALID_PHONE',

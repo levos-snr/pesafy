@@ -33,8 +33,8 @@ export const TAX_COMMAND_ID = 'PayTaxToKRA'
  *     amount:           239,
  *     partyA:           '888880',
  *     accountReference: '353353',
- *     resultUrl:        'https://mydomain.com/b2b/remittax/result/',
- *     queueTimeOutUrl:  'https://mydomain.com/b2b/remittax/queue/',
+ *     resultUrl:        'https://example.org/b2b/remittax/result/',
+ *     queueTimeOutUrl:  'https://example.org/b2b/remittax/queue/',
  *   },
  * )
  */

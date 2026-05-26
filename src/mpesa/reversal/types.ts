@@ -137,8 +137,8 @@ export type ReversalResultParameterKey =
  *   "Amount":                "200",
  *   "ReceiverParty":         "603021",
  *   "RecieverIdentifierType":"11",
- *   "ResultURL":             "https://mydomain.com/reversal/result",
- *   "QueueTimeOutURL":       "https://mydomain.com/reversal/queue",
+ *   "ResultURL":             "https://example.org/reversal/result",
+ *   "QueueTimeOutURL":       "https://example.org/reversal/queue",
  *   "Remarks":               "Payment reversal"
  * }
  * ```

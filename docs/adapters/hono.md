@@ -24,7 +24,7 @@ createMpesaHonoRouter(app, {
   environment: 'sandbox',
   lipaNaMpesaShortCode: process.env.MPESA_SHORTCODE!,
   lipaNaMpesaPassKey: process.env.MPESA_PASSKEY!,
-  callbackUrl: 'https://yourdomain.com/mpesa/express/callback',
+  callbackUrl: 'https://example.com/mpesa/express/callback',
   skipIPCheck: true, // local dev only
 })
 
@@ -130,8 +130,8 @@ must be set in config for this route to work:
 ```ts
 createMpesaHonoRouter(app, {
   // ...
-  resultUrl: 'https://yourdomain.com/mpesa/balance/result',
-  queueTimeOutUrl: 'https://yourdomain.com/mpesa/balance/timeout',
+  resultUrl: 'https://example.com/mpesa/balance/result',
+  queueTimeOutUrl: 'https://example.com/mpesa/balance/timeout',
   onAccountBalanceResult: async (body) => {
     console.log('Balance result:', body)
   },
@@ -160,8 +160,8 @@ be set in config:
 ```ts
 createMpesaHonoRouter(app, {
   // ...
-  resultUrl: 'https://yourdomain.com/mpesa/reversal/result',
-  queueTimeOutUrl: 'https://yourdomain.com/mpesa/reversal/timeout',
+  resultUrl: 'https://example.com/mpesa/reversal/result',
+  queueTimeOutUrl: 'https://example.com/mpesa/reversal/timeout',
   onReversalResult: async (body) => {
     await db.refunds.markProcessed(body)
   },
@@ -275,7 +275,7 @@ MPESA_CONSUMER_SECRET=...
 MPESA_ENVIRONMENT=sandbox
 MPESA_SHORTCODE=174379
 MPESA_PASSKEY=bfb279...
-MPESA_CALLBACK_URL=https://yourdomain.com/mpesa/express/callback
-MPESA_RESULT_URL=https://yourdomain.com/mpesa/result
-MPESA_QUEUE_TIMEOUT_URL=https://yourdomain.com/mpesa/timeout
+MPESA_CALLBACK_URL=https://example.com/mpesa/express/callback
+MPESA_RESULT_URL=https://example.com/mpesa/result
+MPESA_QUEUE_TIMEOUT_URL=https://example.com/mpesa/timeout
 ```

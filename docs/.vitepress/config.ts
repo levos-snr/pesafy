@@ -48,7 +48,7 @@ export default defineConfig({
       { text: 'Docs ', link: '/api/', activeMatch: '/api/' },
       { text: 'Adapters', link: '/adapters/', activeMatch: '/adapters/' },
       {
-        text: '0.0.1',
+        text: '0.0.3',
         items: [
           {
             text: 'Changelog',
@@ -72,6 +72,7 @@ export default defineConfig({
             { text: 'Quick Start', link: '/guide/quick-start' },
             { text: 'Configuration', link: '/guide/configuration' },
             { text: 'CLI', link: '/guide/cli' },
+            { text: 'Testing', link: '/guide/testing' },
           ],
         },
         {
@@ -81,6 +82,7 @@ export default defineConfig({
             { text: 'Runtime Validation (Zod)', link: '/guide/validation' },
             { text: 'Webhooks & IP Verification', link: '/guide/webhooks' },
             { text: 'Branded Types', link: '/guide/branded-types' },
+            { text: 'Supply chain & scanners', link: '/guide/supply-chain' },
           ],
         },
       ],

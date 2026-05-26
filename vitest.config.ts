@@ -2,7 +2,7 @@ import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
   test: {
-    include: ['__tests__/**/*.{test,spec}.{ts,tsx}', 'src/**/*.{test,spec}.{ts,tsx}'],
+    include: ['src/**/*.test.ts', 'tests/**/*.test.ts'],
     exclude: ['node_modules', 'dist'],
     environment: 'node',
     pool: 'threads',
@@ -19,22 +19,26 @@ export default defineConfig({
       reporter: ['text', 'lcov', 'html'],
       reportsDirectory: './coverage',
       thresholds: {
-        lines: 80,
-        functions: 80,
-        branches: 75,
-        statements: 80,
+        lines: 98,
+        functions: 97,
+        branches: 88,
+        statements: 96,
       },
       exclude: [
         'node_modules',
         'dist',
         'coverage',
+        'tests/**',
         '**/*.d.ts',
         '**/*.config.{ts,js}',
         '**/types/**',
         'src/components/**',
         'src/schemas/**',
-        'src/adapters/**',
-        'src/cli/**',
+        // Defensive length check after normalisation (unreachable in practice)
+        'src/utils/phone/index.ts',
+        // Dispatcher and monolithic command table — covered via src/cli/commands/*.test.ts
+        'src/cli/index.ts',
+        'src/cli/legacy-commands.ts',
       ],
     },
   },

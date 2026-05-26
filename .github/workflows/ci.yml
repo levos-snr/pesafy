@@ -60,6 +60,18 @@ jobs:
           files: ./test-report.junit.xml
       - name: Build package
         run: pnpm build
+      - name: Security audit
+        if: matrix.node-version == 24
+        run: pnpm audit --audit-level=high
+      - name: Publint
+        if: matrix.node-version == 24
+        run: pnpm publint
+      - name: Verify publish tarball
+        if: matrix.node-version == 24
+        run: pnpm pack:check
+      - name: Adapter route parity
+        if: matrix.node-version == 24
+        run: node scripts/check-adapter-parity.mjs
   docs:
     name: Build docs
     runs-on: ubuntu-latest

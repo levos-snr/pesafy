@@ -13,6 +13,20 @@ bunx pesafy <command> [options]
 pnpm add -g pesafy && pesafy <command>
 ```
 
+### Global flags
+
+| Flag                        | Description                                          |
+| --------------------------- | ---------------------------------------------------- |
+| `--json`                    | Print structured JSON (for scripts and CI)           |
+| `--env-file <path>`         | Load environment from a file other than `.env`       |
+| `--env sandbox\|production` | Override `MPESA_ENVIRONMENT` for a single invocation |
+
+Example:
+
+```sh
+npx pesafy --json --env-file .env.staging token
+```
+
 ## Commands
 
 | Command                         | Description                                       |
@@ -28,6 +42,13 @@ pnpm add -g pesafy && pesafy <command>
 | `reversal <txId>`               | Initiate a transaction reversal                   |
 | `register-c2b-urls`             | Register C2B Confirmation + Validation URLs       |
 | `simulate-c2b`                  | Simulate a C2B payment (sandbox only)             |
+| `tx-status <txId>`              | Query transaction status (async)                  |
+| `b2c-payment`                   | Initiate B2C payment (async)                      |
+| `b2c-disburse`                  | Initiate B2C disbursement (async)                 |
+| `b2b-checkout`                  | Initiate B2B Express checkout                     |
+| `tax-remit`                     | Initiate tax remittance (async)                   |
+| `qr-generate`                   | Generate a dynamic M-PESA QR code                 |
+| `bills`                         | Bill Manager subcommands (opt-in, invoice, etc.)  |
 | `version`                       | Print library version                             |
 | `help`                          | Show usage information                            |
 
@@ -223,7 +244,7 @@ check the M-PESA org portal. :::
   IdentifierType:            4 (Organisation ShortCode)
 
   ⚠  This API is ASYNCHRONOUS. The balance data will be POSTed to:
-  https://yourdomain.com/api/mpesa/result
+  https://example.com/api/mpesa/result
 ```
 
 ---
@@ -252,8 +273,8 @@ arrives at `MPESA_RESULT_URL`. :::
 ```sh
 npx pesafy register-c2b-urls \
   600984 \
-  https://yourdomain.com/api/mpesa/c2b/confirmation \
-  https://yourdomain.com/api/mpesa/c2b/validation \
+  https://example.com/api/mpesa/c2b/confirmation \
+  https://example.com/api/mpesa/c2b/validation \
   Completed
 ```
 
