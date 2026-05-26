@@ -1,5 +1,13 @@
 # pesafy
 
+## 0.2.0
+
+### Minor Changes
+
+- 582d257: Restructure tests beside `src/`, add shared adapter route handlers
+  with parity checks, expand CLI with new Daraja commands and global flags, and
+  sync documentation.
+
 ## 0.1.0
 
 ### Minor Changes
