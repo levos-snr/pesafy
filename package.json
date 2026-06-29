@@ -167,7 +167,7 @@
     "@vitest/coverage-v8": "^4.1.7",
     "express": "^5.2.1",
     "fastify": "^5.8.5",
-    "fastify-plugin": "^5.1.0",
+    "fastify-plugin": "^6.0.0",
     "hono": "^4.12.23",
     "lint-staged": "^17.0.5",
     "oxlint": "^1.66.0",
